@@ -10,10 +10,13 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CollegeLabRouteImport } from './routes/college-lab'
 import { Route as ImpactRouteImport } from './routes/impact'
+import { Route as ReportRouteImport } from './routes/report'
 import { Route as SubmitRouteImport } from './routes/submit'
 import { Route as ChallengesIndexRouteImport } from './routes/challenges/index'
 import { Route as ChallengesIdRouteImport } from './routes/challenges/$id'
+import { Route as ComplaintsIdRouteImport } from './routes/complaints/$id'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardAdminRouteImport } from './routes/dashboard/admin'
 import { Route as DashboardCitizenRouteImport } from './routes/dashboard/citizen'
@@ -32,9 +35,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CollegeLabRoute = CollegeLabRouteImport.update({
+  id: '/college-lab',
+  path: '/college-lab',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ImpactRoute = ImpactRouteImport.update({
   id: '/impact',
   path: '/impact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportRoute = ReportRouteImport.update({
+  id: '/report',
+  path: '/report',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SubmitRoute = SubmitRouteImport.update({
@@ -50,6 +63,11 @@ const ChallengesIndexRoute = ChallengesIndexRouteImport.update({
 const ChallengesIdRoute = ChallengesIdRouteImport.update({
   id: '/challenges/$id',
   path: '/challenges/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComplaintsIdRoute = ComplaintsIdRouteImport.update({
+  id: '/complaints/$id',
+  path: '/complaints/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
@@ -115,9 +133,12 @@ const RolesUniversityRoute = RolesUniversityRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/college-lab': typeof CollegeLabRoute
   '/impact': typeof ImpactRoute
+  '/report': typeof ReportRoute
   '/submit': typeof SubmitRoute
   '/challenges/$id': typeof ChallengesIdRoute
+  '/complaints/$id': typeof ComplaintsIdRoute
   '/dashboard/admin': typeof DashboardAdminRoute
   '/dashboard/citizen': typeof DashboardCitizenRoute
   '/dashboard/government': typeof DashboardGovernmentRoute
@@ -134,9 +155,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/college-lab': typeof CollegeLabRoute
   '/impact': typeof ImpactRoute
+  '/report': typeof ReportRoute
   '/submit': typeof SubmitRoute
   '/challenges/$id': typeof ChallengesIdRoute
+  '/complaints/$id': typeof ComplaintsIdRoute
   '/dashboard/admin': typeof DashboardAdminRoute
   '/dashboard/citizen': typeof DashboardCitizenRoute
   '/dashboard/government': typeof DashboardGovernmentRoute
@@ -154,9 +178,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/college-lab': typeof CollegeLabRoute
   '/impact': typeof ImpactRoute
+  '/report': typeof ReportRoute
   '/submit': typeof SubmitRoute
   '/challenges/$id': typeof ChallengesIdRoute
+  '/complaints/$id': typeof ComplaintsIdRoute
   '/dashboard/admin': typeof DashboardAdminRoute
   '/dashboard/citizen': typeof DashboardCitizenRoute
   '/dashboard/government': typeof DashboardGovernmentRoute
@@ -175,9 +202,12 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/college-lab'
     | '/impact'
+    | '/report'
     | '/submit'
     | '/challenges/$id'
+    | '/complaints/$id'
     | '/dashboard/admin'
     | '/dashboard/citizen'
     | '/dashboard/government'
@@ -194,9 +224,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/college-lab'
     | '/impact'
+    | '/report'
     | '/submit'
     | '/challenges/$id'
+    | '/complaints/$id'
     | '/dashboard/admin'
     | '/dashboard/citizen'
     | '/dashboard/government'
@@ -213,9 +246,12 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/college-lab'
     | '/impact'
+    | '/report'
     | '/submit'
     | '/challenges/$id'
+    | '/complaints/$id'
     | '/dashboard/admin'
     | '/dashboard/citizen'
     | '/dashboard/government'
@@ -233,9 +269,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CollegeLabRoute: typeof CollegeLabRoute
   ImpactRoute: typeof ImpactRoute
+  ReportRoute: typeof ReportRoute
   SubmitRoute: typeof SubmitRoute
   ChallengesIdRoute: typeof ChallengesIdRoute
+  ComplaintsIdRoute: typeof ComplaintsIdRoute
   DashboardAdminRoute: typeof DashboardAdminRoute
   DashboardCitizenRoute: typeof DashboardCitizenRoute
   DashboardGovernmentRoute: typeof DashboardGovernmentRoute
@@ -260,11 +299,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/college-lab': {
+      id: '/college-lab'
+      path: '/college-lab'
+      fullPath: '/college-lab'
+      preLoaderRoute: typeof CollegeLabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/impact': {
       id: '/impact'
       path: '/impact'
       fullPath: '/impact'
       preLoaderRoute: typeof ImpactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/report': {
+      id: '/report'
+      path: '/report'
+      fullPath: '/report'
+      preLoaderRoute: typeof ReportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/submit': {
@@ -286,6 +339,13 @@ declare module '@tanstack/react-router' {
       path: '/challenges/$id'
       fullPath: '/challenges/$id'
       preLoaderRoute: typeof ChallengesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/complaints/$id': {
+      id: '/complaints/$id'
+      path: '/complaints/$id'
+      fullPath: '/complaints/$id'
+      preLoaderRoute: typeof ComplaintsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/': {
@@ -377,9 +437,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CollegeLabRoute: CollegeLabRoute,
   ImpactRoute: ImpactRoute,
+  ReportRoute: ReportRoute,
   SubmitRoute: SubmitRoute,
   ChallengesIdRoute: ChallengesIdRoute,
+  ComplaintsIdRoute: ComplaintsIdRoute,
   DashboardAdminRoute: DashboardAdminRoute,
   DashboardCitizenRoute: DashboardCitizenRoute,
   DashboardGovernmentRoute: DashboardGovernmentRoute,

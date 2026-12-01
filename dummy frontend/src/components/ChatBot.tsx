@@ -282,16 +282,16 @@ export const ChatBot: React.FC = () => {
         aria-label="CivicSolve AI Chatbot"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-100 bg-[#2d5a43] rounded-t-2xl shrink-0">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-stone-100 bg-[#1B4332] rounded-t-2xl shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
-              <Bot className="w-4.5 h-4.5 text-white" />
+            <div className="w-8 h-8 rounded-lg bg-[#F4A261] flex items-center justify-center">
+              <Bot className="w-4.5 h-4.5 text-[#143326]" />
             </div>
             <div>
               <p className="text-sm font-semibold text-white leading-tight">
                 CivicSolve Assistant
               </p>
-              <p className="text-xs text-emerald-200 leading-tight">
+              <p className="text-xs text-[#F4A261] leading-tight">
                 {lang === "hi" ? "AI सहायक • ऑनलाइन" : "AI-powered • Online"}
               </p>
             </div>
@@ -467,8 +467,8 @@ export const ChatBot: React.FC = () => {
           flex items-center justify-center
           transition-all duration-300 ease-out
           ${isOpen
-            ? "bg-zinc-700 hover:bg-zinc-800 rotate-0 scale-95"
-            : "bg-[#2d5a43] hover:bg-[#234634] hover:scale-105"
+            ? "bg-stone-800 hover:bg-stone-900 rotate-0 scale-95"
+            : "bg-[#1B4332] hover:bg-[#143326] hover:scale-105 ring-2 ring-[#F4A261]/50"
           }
           text-white
         `}

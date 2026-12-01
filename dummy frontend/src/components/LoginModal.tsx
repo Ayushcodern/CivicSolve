@@ -10,7 +10,6 @@ import {
   Smartphone,
   ArrowRight,
   GraduationCap,
-  Landmark,
   UserCheck,
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
@@ -31,7 +30,7 @@ const AUTHORIZED_ROLES = [
     email: "student@aitr.ac.in",
     password: "Student123!",
     role: "STUDENT" as UserRole,
-    name: "राहुल वर्मा (Rahul Verma)",
+    name: "Rahul Verma",
     institutionId: 1,
     dashboardRoute: "/dashboard/university",
   },
@@ -41,7 +40,7 @@ const AUTHORIZED_ROLES = [
     email: "faculty@aitr.ac.in",
     password: "Faculty123!",
     role: "FACULTY" as UserRole,
-    name: "डॉ. अमित शर्मा (Dr. Amit Sharma)",
+    name: "Dr. Amit Sharma",
     institutionId: 1,
     dashboardRoute: "/dashboard/university",
   },
@@ -51,7 +50,7 @@ const AUTHORIZED_ROLES = [
     email: "moderator@mp.gov.in",
     password: "Moderator123!",
     role: "MODERATOR" as UserRole,
-    name: "डॉ. सुनीता देशमुख (Dr. Sunita Deshmukh)",
+    name: "Dr. Sunita Deshmukh",
     dashboardRoute: "/dashboard/moderator",
   },
   {
@@ -60,7 +59,7 @@ const AUTHORIZED_ROLES = [
     email: "admin@civicsolve.org",
     password: "Admin123!",
     role: "ADMIN" as UserRole,
-    name: "कलेक्टर राजेश कुमार (Collector Rajesh Kumar)",
+    name: "Collector Rajesh Kumar",
     dashboardRoute: "/dashboard/government",
   },
 ];
@@ -70,7 +69,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
   const { lang } = useLanguage();
   const navigate = useNavigate();
 
-  // "citizen_otp" is the default tab as requested for rural users/farmers
   const [activeTab, setActiveTab] = useState<"citizen_otp" | "institutional">("citizen_otp");
 
   // Citizen Phone + OTP State
@@ -101,7 +99,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
-  // Handle Citizen OTP Request
   const handleSendOtp = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -122,10 +119,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
           ? "SMS भेजा गया! आपका OTP 4821 है"
           : "SMS sent! Your test OTP is 4821"
       );
-    }, 600);
+    }, 500);
   };
 
-  // Handle Citizen OTP Verify
   const handleVerifyOtp = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -144,7 +140,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
       const mockToken = `civicsolve_citizen_phone_${Date.now()}`;
       login(mockToken, {
         userId: 101,
-        name: lang === "hi" ? "रमेश पटेल (नागरिक)" : "Ramesh Patel (Citizen)",
+        name: lang === "hi" ? "रमेश पटेल" : "Ramesh Patel",
         email: `citizen_${phoneNumber.slice(-4)}@mp.citizen`,
         role: "CITIZEN",
       });
@@ -154,15 +150,14 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
       );
       onClose();
       navigate({ to: "/dashboard/citizen" as any });
-    }, 500);
+    }, 450);
   };
 
-  // Instant Demo Login for Citizen
   const handleQuickCitizenLogin = () => {
     const mockToken = `civicsolve_citizen_quick_${Date.now()}`;
     login(mockToken, {
       userId: 101,
-      name: lang === "hi" ? "रमेश पटेल (नागरिक)" : "Ramesh Patel (Citizen)",
+      name: lang === "hi" ? "रमेश पटेल" : "Ramesh Patel",
       email: "citizen@example.com",
       role: "CITIZEN",
     });
@@ -173,7 +168,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
     navigate({ to: "/dashboard/citizen" as any });
   };
 
-  // Handle Institutional Email Login
   const handleInstitutionalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -197,7 +191,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
           name: data.name || (matchedProfile ? matchedProfile.name : "Registered User"),
           email: data.email || cleanEmail,
           role: (data.role as UserRole) || (matchedProfile ? matchedProfile.role : "CITIZEN"),
-          institutionId: data.institutionId || (matchedProfile ? matchedProfile.institutionId : undefined),
+          institutionId: data.institutionId ?? (matchedProfile ? matchedProfile.institutionId : null),
         });
 
         toast.success(`Welcome, ${data.name || cleanEmail}`);
@@ -213,7 +207,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
           name: matchedProfile.name,
           email: matchedProfile.email,
           role: matchedProfile.role,
-          institutionId: matchedProfile.institutionId,
+          institutionId: matchedProfile.institutionId ?? null,
         });
 
         toast.success(`Authenticated as ${matchedProfile.name}`);
@@ -239,7 +233,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
       name: profile.name,
       email: profile.email,
       role: profile.role,
-      institutionId: profile.institutionId,
+      institutionId: profile.institutionId ?? null,
     });
 
     toast.success(
@@ -254,26 +248,26 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[100000] overflow-y-auto bg-zinc-950/70 backdrop-blur-sm p-3 sm:p-6 flex items-center justify-center min-h-screen animate-in fade-in duration-200"
+      className="fixed inset-0 z-[100000] overflow-y-auto bg-black/75 backdrop-blur-sm p-3 sm:p-6 flex items-center justify-center min-h-screen animate-in fade-in duration-200"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-lg my-auto rounded-3xl bg-white border border-zinc-200 shadow-2xl text-zinc-900 flex flex-col overflow-hidden max-h-[92vh]"
+        className="relative w-full max-w-lg my-auto rounded-3xl bg-[#F9F8F6] border border-[#E5E1D8] shadow-2xl text-stone-900 flex flex-col overflow-hidden max-h-[92vh]"
         role="dialog"
         aria-modal="true"
         aria-labelledby="login-title"
       >
         {/* Header */}
-        <div className="shrink-0 flex items-center justify-between border-b border-zinc-100 px-5 sm:px-6 py-4 bg-zinc-50/90">
+        <div className="shrink-0 flex items-center justify-between border-b border-white/10 px-5 sm:px-6 py-4 bg-[#1B4332] text-white">
           <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-2xl bg-zinc-950 text-white font-bold text-lg shadow-sm">
+            <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#F4A261] text-[#143326] font-editorial font-bold text-xl shadow-sm">
               C
             </div>
             <div>
-              <h2 id="login-title" className="text-base sm:text-lg font-bold text-zinc-950 leading-tight">
+              <h2 id="login-title" className="text-lg font-editorial uppercase tracking-tight text-white leading-tight">
                 {lang === "hi" ? "CivicSolve में प्रवेश करें" : "Sign In to CivicSolve"}
               </h2>
-              <p className="text-xs text-zinc-500 font-medium">
+              <p className="text-[11px] text-[#F4A261] font-medium">
                 {lang === "hi"
                   ? "मध्य प्रदेश शासन · जन समाधान पोर्टल"
                   : "Government of Madhya Pradesh · Community Solution Exchange"}
@@ -282,16 +276,16 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
           </div>
           <button
             onClick={onClose}
-            className="rounded-full p-2 text-zinc-400 hover:bg-zinc-200 hover:text-zinc-800 transition cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
+            className="rounded-full p-2 text-white/70 hover:bg-white/10 hover:text-white transition cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
             aria-label="Close dialog"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Tab Switcher: Citizen Phone OTP vs Institutional Email */}
-        <div className="shrink-0 px-5 sm:px-6 pt-3 pb-2 border-b border-zinc-100 bg-white">
-          <div className="grid grid-cols-2 p-1.5 bg-zinc-100 rounded-2xl text-xs sm:text-sm font-bold gap-1">
+        {/* Tab Switcher */}
+        <div className="shrink-0 px-5 sm:px-6 pt-3 pb-2 border-b border-[#E5E1D8] bg-white">
+          <div className="grid grid-cols-2 p-1.5 bg-[#F3F1EC] rounded-2xl text-xs sm:text-sm font-bold gap-1">
             <button
               type="button"
               onClick={() => {
@@ -300,8 +294,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
               }}
               className={`py-2.5 px-3 rounded-xl transition cursor-pointer flex items-center justify-center gap-2 min-h-[44px] ${
                 activeTab === "citizen_otp"
-                  ? "bg-emerald-700 text-white shadow-xs"
-                  : "text-zinc-600 hover:text-zinc-950"
+                  ? "bg-[#1B4332] text-white shadow-xs"
+                  : "text-stone-600 hover:text-stone-950"
               }`}
             >
               <Smartphone className="w-4 h-4" />
@@ -315,12 +309,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
               }}
               className={`py-2.5 px-3 rounded-xl transition cursor-pointer flex items-center justify-center gap-2 min-h-[44px] ${
                 activeTab === "institutional"
-                  ? "bg-zinc-950 text-white shadow-xs"
-                  : "text-zinc-600 hover:text-zinc-950"
+                  ? "bg-[#1B4332] text-white shadow-xs"
+                  : "text-stone-600 hover:text-stone-950"
               }`}
             >
               <GraduationCap className="w-4 h-4" />
-              <span>{lang === "hi" ? "कॉलेज / अधिकारी" : "College / Officer"}</span>
+              <span>{lang === "hi" ? "कॉलेज / अधिकारी" : "College Lab / Officer"}</span>
             </button>
           </div>
         </div>
@@ -334,17 +328,16 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
             </div>
           )}
 
-          {/* TAB 1: CITIZEN PHONE NUMBER + OTP */}
           {activeTab === "citizen_otp" && (
             <div className="space-y-4">
-              <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs sm:text-sm text-emerald-900 space-y-1">
-                <div className="font-bold flex items-center gap-1.5">
-                  <UserCheck className="w-4 h-4 text-emerald-700" />
+              <div className="p-3.5 rounded-2xl bg-white border border-[#E5E1D8] text-xs sm:text-sm text-stone-700 space-y-1">
+                <div className="font-bold text-[#1B4332] flex items-center gap-1.5">
+                  <UserCheck className="w-4 h-4 text-[#1B4332]" />
                   <span>
                     {lang === "hi" ? "नागरिकों व किसानों के लिए सरल प्रवेश" : "Simple Login for Citizens & Farmers"}
                   </span>
                 </div>
-                <p className="text-zinc-600">
+                <p className="text-stone-500 text-xs">
                   {lang === "hi"
                     ? "कोई पासवर्ड याद रखने की ज़रूरत नहीं। केवल अपना मोबाइल नंबर दर्ज करें।"
                     : "No password required. Just enter your 10-digit mobile number."}
@@ -354,11 +347,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
               {!otpSent ? (
                 <form onSubmit={handleSendOtp} className="space-y-4">
                   <div>
-                    <label className="block text-xs sm:text-sm font-bold text-zinc-900 mb-1.5">
+                    <label className="block text-xs sm:text-sm font-bold text-stone-900 mb-1.5">
                       {lang === "hi" ? "मोबाइल नंबर दर्ज करें" : "Enter Mobile Number"}
                     </label>
                     <div className="relative flex items-center">
-                      <span className="absolute left-3.5 font-bold text-sm text-zinc-500">
+                      <span className="absolute left-3.5 font-bold text-sm text-stone-500">
                         +91
                       </span>
                       <input
@@ -367,7 +360,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                         value={phoneNumber}
                         onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, ""))}
                         placeholder="98260XXXXX"
-                        className="w-full pl-14 pr-4 py-3 min-h-[48px] rounded-xl border border-zinc-300 text-base font-semibold text-zinc-950 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 outline-none"
+                        className="w-full pl-14 pr-4 py-3 min-h-[48px] rounded-xl border border-[#DDD8CE] bg-white text-base font-semibold text-stone-950 focus:border-[#1B4332] focus:ring-2 focus:ring-[#1B4332]/15 outline-none"
                       />
                     </div>
                   </div>
@@ -375,38 +368,38 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                   <button
                     type="submit"
                     disabled={otpLoading}
-                    className="w-full py-3.5 px-4 min-h-[48px] rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
+                    className="w-full py-3.5 px-4 min-h-[48px] rounded-xl bg-[#1B4332] hover:bg-[#143326] text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
                   >
                     {otpLoading ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
                     ) : (
                       <>
                         <span>{lang === "hi" ? "OTP कोड भेजें" : "Send OTP"}</span>
-                        <ArrowRight className="w-4 h-4" />
+                        <ArrowRight className="w-4 h-4 text-[#F4A261]" />
                       </>
                     )}
                   </button>
                 </form>
               ) : (
                 <form onSubmit={handleVerifyOtp} className="space-y-4">
-                  <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200 text-xs text-zinc-600 flex items-center justify-between">
+                  <div className="p-3 rounded-xl bg-white border border-[#E5E1D8] text-xs text-stone-600 flex items-center justify-between">
                     <div>
                       <span>{lang === "hi" ? "नंबर:" : "Number:"} <b>+91 {phoneNumber}</b></span>
-                      <div className="text-[11px] text-emerald-700 font-semibold mt-0.5">
+                      <div className="text-[11px] text-[#1B4332] font-bold mt-0.5">
                         {lang === "hi" ? "परीक्षण कोड: 4821" : "Test Code: 4821"}
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setOtpSent(false)}
-                      className="text-emerald-800 text-xs font-bold hover:underline cursor-pointer"
+                      className="text-[#1B4332] text-xs font-bold hover:underline cursor-pointer"
                     >
                       {lang === "hi" ? "बदलें" : "Change"}
                     </button>
                   </div>
 
                   <div>
-                    <label className="block text-xs sm:text-sm font-bold text-zinc-900 mb-1.5">
+                    <label className="block text-xs sm:text-sm font-bold text-stone-900 mb-1.5">
                       {lang === "hi" ? "प्राप्त 4-अंकीय OTP दर्ज करें" : "Enter 4-digit OTP Code"}
                     </label>
                     <input
@@ -415,20 +408,20 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                       value={otpCode}
                       onChange={(e) => setOtpCode(e.target.value)}
                       placeholder="4821"
-                      className="w-full text-center tracking-[0.5em] py-3 min-h-[48px] rounded-xl border border-zinc-300 text-2xl font-bold text-zinc-950 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 outline-none font-mono"
+                      className="w-full text-center tracking-[0.5em] py-3 min-h-[48px] rounded-xl border border-[#DDD8CE] bg-white text-2xl font-bold text-stone-950 focus:border-[#1B4332] outline-none font-mono"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={otpLoading}
-                    className="w-full py-3.5 px-4 min-h-[48px] rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
+                    className="w-full py-3.5 px-4 min-h-[48px] rounded-xl bg-[#1B4332] hover:bg-[#143326] text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
                   >
                     {otpLoading ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
                     ) : (
                       <>
-                        <CheckCircle2 className="w-5 h-5" />
+                        <CheckCircle2 className="w-5 h-5 text-[#F4A261]" />
                         <span>{lang === "hi" ? "सत्यापित करें और प्रवेश करें" : "Verify & Sign In"}</span>
                       </>
                     )}
@@ -436,12 +429,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                 </form>
               )}
 
-              {/* Fast 1-Tap Demo Citizen Access */}
-              <div className="pt-3 border-t border-zinc-100">
+              <div className="pt-3 border-t border-[#E5E1D8]">
                 <button
                   type="button"
                   onClick={handleQuickCitizenLogin}
-                  className="w-full py-3 px-3 min-h-[44px] rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-900 text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full py-3 px-3 min-h-[44px] rounded-xl bg-[#F4A261] hover:bg-[#f0934a] text-[#143326] text-xs sm:text-sm font-bold transition cursor-pointer flex items-center justify-center gap-2 shadow-2xs"
                 >
                   <span>⚡</span>
                   <span>
@@ -454,38 +446,37 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
             </div>
           )}
 
-          {/* TAB 2: INSTITUTIONAL & GOVERNMENT EMAIL */}
           {activeTab === "institutional" && (
             <div className="space-y-4">
               <form onSubmit={handleInstitutionalSubmit} className="space-y-3">
                 <div>
-                  <label className="block text-xs sm:text-sm font-bold text-zinc-900 mb-1">
+                  <label className="block text-xs sm:text-sm font-bold text-stone-900 mb-1">
                     {lang === "hi" ? "विभागीय / संस्थान ईमेल" : "Department / College Email"}
                   </label>
                   <div className="relative flex items-center">
-                    <Mail className="absolute left-3.5 w-4 h-4 text-zinc-400" />
+                    <Mail className="absolute left-3.5 w-4 h-4 text-stone-400" />
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="faculty@aitr.ac.in"
-                      className="w-full pl-10 pr-4 py-2.5 min-h-[44px] rounded-xl border border-zinc-300 text-sm text-zinc-950 focus:border-zinc-950 outline-none"
+                      className="w-full pl-10 pr-4 py-2.5 min-h-[44px] rounded-xl border border-[#DDD8CE] bg-white text-sm text-stone-950 focus:border-[#1B4332] outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs sm:text-sm font-bold text-zinc-900 mb-1">
+                  <label className="block text-xs sm:text-sm font-bold text-stone-900 mb-1">
                     {lang === "hi" ? "पासवर्ड" : "Password"}
                   </label>
                   <div className="relative flex items-center">
-                    <Lock className="absolute left-3.5 w-4 h-4 text-zinc-400" />
+                    <Lock className="absolute left-3.5 w-4 h-4 text-stone-400" />
                     <input
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-10 pr-4 py-2.5 min-h-[44px] rounded-xl border border-zinc-300 text-sm text-zinc-950 focus:border-zinc-950 outline-none"
+                      className="w-full pl-10 pr-4 py-2.5 min-h-[44px] rounded-xl border border-[#DDD8CE] bg-white text-sm text-stone-950 focus:border-[#1B4332] outline-none"
                     />
                   </div>
                 </div>
@@ -493,16 +484,15 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3 px-4 min-h-[44px] rounded-xl bg-zinc-950 hover:bg-zinc-800 text-white font-bold text-sm transition cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                  className="w-full py-3 px-4 min-h-[44px] rounded-xl bg-[#1B4332] hover:bg-[#143326] text-white font-bold text-sm transition cursor-pointer flex items-center justify-center gap-2 shadow-sm"
                 >
                   {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>{lang === "hi" ? "लॉग इन करें" : "Sign In"}</span>}
                 </button>
               </form>
 
-              {/* 1-Click Role Direct Sign-In for Testing */}
-              <div className="pt-2 border-t border-zinc-100 space-y-2">
-                <div className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <div className="pt-2 border-t border-[#E5E1D8] space-y-2">
+                <div className="text-[11px] font-bold text-stone-500 uppercase tracking-wider flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#1B4332]" />
                   <span>{lang === "hi" ? "सीधे पद अनुसार डेमो प्रवेश:" : "Direct Role Test Access:"}</span>
                 </div>
                 <div className="grid grid-cols-1 gap-2">
@@ -511,17 +501,17 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                       key={profile.email}
                       type="button"
                       onClick={() => handleQuickRoleLogin(profile)}
-                      className="flex items-center justify-between p-2.5 rounded-xl border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-left transition cursor-pointer min-h-[44px]"
+                      className="flex items-center justify-between p-3 rounded-xl border border-[#E5E1D8] bg-white hover:border-[#1B4332] hover:bg-[#F3F1EC] text-left transition cursor-pointer min-h-[44px]"
                     >
                       <div className="min-w-0">
-                        <div className="font-bold text-zinc-900 text-xs truncate">
+                        <div className="font-bold text-stone-900 text-xs truncate">
                           {lang === "hi" ? profile.designationHi : profile.designation}
                         </div>
-                        <div className="text-[11px] text-zinc-500 font-medium truncate">
+                        <div className="text-[11px] text-stone-500 font-medium truncate">
                           {profile.name}
                         </div>
                       </div>
-                      <span className="text-xs text-zinc-400 font-bold shrink-0 ml-2">→</span>
+                      <span className="text-xs text-[#1B4332] font-bold shrink-0 ml-2">→</span>
                     </button>
                   ))}
                 </div>

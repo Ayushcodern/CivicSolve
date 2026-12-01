@@ -1,16 +1,3 @@
-/**
- * ProtectedRoute
- *
- * Wraps any page that requires login.
- * If the user is NOT authenticated, shows a full-screen login prompt
- * with a "Login" button that opens the auth modal.
- *
- * Usage:
- *   <ProtectedRoute>
- *     <YourPage />
- *   </ProtectedRoute>
- */
-
 import React from "react";
 import { Link } from "@tanstack/react-router";
 import { Lock, LogIn } from "lucide-react";
@@ -29,45 +16,44 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-zinc-50 via-white to-emerald-50/30 flex flex-col relative overflow-hidden">
-        {/* Decorative top-right blurred circle */}
-        <div className="w-64 h-64 rounded-full bg-emerald-100/40 blur-3xl absolute top-0 right-0 -z-10 pointer-events-none" />
+      <div className="min-h-screen bg-[#F9F8F6] flex flex-col relative overflow-hidden">
+        <div className="w-72 h-72 rounded-full bg-[#F4A261]/15 blur-3xl absolute top-16 right-0 -z-10 pointer-events-none" />
+        <div className="w-72 h-72 rounded-full bg-[#1B4332]/10 blur-3xl absolute bottom-20 left-0 -z-10 pointer-events-none" />
 
         <DashboardNav />
 
         <div className="flex-1 flex items-center justify-center px-4 py-16 sm:py-20 relative z-10">
-          <div className="text-center max-w-sm w-full space-y-6 bg-white/70 backdrop-blur-sm p-8 rounded-3xl border border-zinc-200/70 shadow-sm">
-            {/* Large 80px Lock Icon Circle */}
-            <div className="w-20 h-20 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center mx-auto shadow-sm">
-              <Lock className="w-9 h-9 text-[#2d5a43]" />
+          <div className="text-center max-w-md w-full space-y-6 bg-white p-8 sm:p-10 rounded-3xl border border-[#E5E1D8] shadow-lg">
+            <div className="w-20 h-20 rounded-full bg-[#1B4332]/10 border border-[#1B4332]/20 flex items-center justify-center mx-auto">
+              <Lock className="w-9 h-9 text-[#1B4332]" />
             </div>
 
-            {/* Headline & Subtitle */}
             <div>
-              <h2 className="text-2xl font-semibold tracking-tight text-zinc-950 leading-tight">
+              <span className="text-[11px] font-bold uppercase tracking-widest text-[#D97706] block mb-1.5">
+                {lang === "hi" ? "नागरिक सुरक्षा द्वार" : "Verified Citizen Access"}
+              </span>
+              <h2 className="text-3xl font-editorial uppercase tracking-tight text-stone-950 leading-tight">
                 {lang === "hi" ? "पहले लॉगिन करें" : "Login Required"}
               </h2>
-              <p className="text-sm text-zinc-500/90 mt-2.5 leading-relaxed font-normal">
+              <p className="text-sm text-stone-600 mt-2.5 leading-relaxed">
                 {lang === "hi"
-                  ? "इस सुविधा का उपयोग करने के लिए आपको पहले अपने खाते में लॉगिन करना होगा।"
-                  : "You need to be logged in to access this feature. Please sign in to continue."}
+                  ? "इस सुविधा का उपयोग करने के लिए आपको पहले अपने मोबाइल OTP या कॉलेज खाते से लॉगिन करना होगा।"
+                  : "Sign in with your mobile OTP or College Lab account to report issues and track progress."}
               </p>
             </div>
 
-            {/* Login Button */}
             <button
               type="button"
               onClick={openLoginModal}
-              className="w-full py-3.5 px-6 rounded-xl bg-[#2d5a43] hover:bg-[#234735] text-white font-semibold text-sm transition-all duration-200 shadow-sm hover:shadow-lg hover:shadow-emerald-950/15 active:scale-[0.98] flex items-center justify-center gap-2 min-h-[52px] cursor-pointer"
+              className="w-full py-3.5 px-6 rounded-xl bg-[#1B4332] hover:bg-[#143326] text-white font-bold text-sm transition-all duration-200 shadow-md flex items-center justify-center gap-2 min-h-[52px] cursor-pointer"
             >
-              <LogIn className="w-4 h-4" />
-              <span>{lang === "hi" ? "लॉगिन करें" : "Sign In"}</span>
+              <LogIn className="w-4 h-4 text-[#F4A261]" />
+              <span>{lang === "hi" ? "लॉगिन करें" : "Sign In to Continue"}</span>
             </button>
 
-            {/* Subtle Back Link */}
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-800 transition-colors font-medium hover:underline underline-offset-4"
+              className="inline-flex items-center gap-1.5 text-sm text-stone-600 hover:text-[#1B4332] transition-colors font-semibold hover:underline underline-offset-4"
             >
               <span>←</span>
               <span>{lang === "hi" ? "होम पेज पर वापस जाएँ" : "Back to Home"}</span>

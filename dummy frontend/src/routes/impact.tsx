@@ -3,25 +3,17 @@ import React, { useState, useMemo } from "react";
 import {
   ShieldCheck,
   CheckCircle2,
-  MapPin,
-  Users,
-  Calendar,
   ExternalLink,
   Search,
   Download,
-  Building2,
-  Droplets,
-  Route as RoadIcon,
-  HeartPulse,
-  Sprout,
-  Trash2,
-  Zap,
+  Award,
 } from "lucide-react";
 import { CivicStore, ImpactLedgerEntry } from "../lib/store";
 import { toast } from "sonner";
 import { DashboardNav } from "../components/DashboardNav";
 import { useLanguage } from "../context/LanguageContext";
 import { Footer } from "../components/Footer";
+import { EDITORIAL_CASE_STUDIES, handleImageError } from "../lib/media";
 
 export const Route = createFileRoute("/impact")({
   head: () => ({
@@ -37,20 +29,10 @@ export const Route = createFileRoute("/impact")({
   component: ImpactLedgerPage,
 });
 
-const DOMAIN_ICONS: Record<string, any> = {
-  WATER: Droplets,
-  ROAD_INFRASTRUCTURE: RoadIcon,
-  SANITATION: Trash2,
-  AGRICULTURE: Sprout,
-  PUBLIC_HEALTH: HeartPulse,
-  POWER: Zap,
-};
-
 function ImpactLedgerPage() {
-  const { lang, t } = useLanguage();
-  const [entries, setEntries] = useState<ImpactLedgerEntry[]>(CivicStore.getImpactLedger());
+  const { lang } = useLanguage();
+  const [entries] = useState<ImpactLedgerEntry[]>(CivicStore.getImpactLedger());
   const [search, setSearch] = useState("");
-  const [selectedDomain, setSelectedDomain] = useState("ALL");
   const [selectedDistrict, setSelectedDistrict] = useState("ALL");
 
   const districts = useMemo(() => {
@@ -60,7 +42,6 @@ function ImpactLedgerPage() {
 
   const filteredEntries = useMemo(() => {
     return entries.filter((e) => {
-      const matchesDomain = selectedDomain === "ALL" || e.domain === selectedDomain;
       const matchesDistrict = selectedDistrict === "ALL" || e.district === selectedDistrict;
       const query = search.toLowerCase().trim();
       const matchesQuery =
@@ -69,9 +50,9 @@ function ImpactLedgerPage() {
         e.partnerUniversity.toLowerCase().includes(query) ||
         e.verifiedBy.toLowerCase().includes(query) ||
         e.district.toLowerCase().includes(query);
-      return matchesDomain && matchesDistrict && matchesQuery;
+      return matchesDistrict && matchesQuery;
     });
-  }, [entries, selectedDomain, selectedDistrict, search]);
+  }, [entries, selectedDistrict, search]);
 
   const totalBeneficiaries = useMemo(() => {
     return entries.reduce((acc, curr) => acc + (curr.beneficiaries || 0), 0);
@@ -95,277 +76,259 @@ function ImpactLedgerPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fbfbfa] text-zinc-900 font-sans antialiased flex flex-col">
-      {/* Global Navigation */}
+    <div className="min-h-screen bg-[#F9F8F6] text-stone-900 font-sans antialiased flex flex-col">
       <DashboardNav />
 
-      {/* Official Government Pilot Context Bar */}
-      <div className="border-b border-zinc-200/80 bg-white">
-        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-2 flex items-center justify-between text-xs text-zinc-600">
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#2d5a43]" />
-            <span className="text-xs font-medium text-zinc-700">
-              {t.govBadge} · {lang === "hi" ? "सार्वजनिक असर बही" : "Public Impact Ledger"}
-            </span>
-          </div>
-          <div className="flex items-center gap-4 text-xs">
-            <Link to="/" className="text-zinc-600 hover:text-zinc-950 font-medium transition">
-              ← {t.navHome}
-            </Link>
-            <Link to="/challenges" className="text-zinc-600 hover:text-zinc-950 font-medium transition">
-              {lang === "hi" ? "समस्या सूची" : "Challenge registry"}
-            </Link>
-          </div>
-        </div>
-      </div>
-
       <main className="flex-1">
-        {/* Header Section */}
-        <section className="border-b border-zinc-200/80 bg-white py-12">
-          <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16">
+        {/* Editorial Forest Green Header */}
+        <section className="bg-[#1B4332] text-white border-b border-white/10 py-12">
+          <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 space-y-8">
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-              <div className="max-w-2xl space-y-2">
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-zinc-100 border border-zinc-200 text-zinc-800 text-xs font-medium">
-                  <ShieldCheck className="h-3.5 w-3.5 text-zinc-600" />
-                  <span>{lang === "hi" ? "सत्यापित ज़मीनी समाधान" : "Field-audited deployments"}</span>
+              <div className="max-w-2xl space-y-2.5">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[#F4A261] text-xs font-bold uppercase tracking-widest">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>{lang === "hi" ? "सत्यापित ज़मीनी समाधान" : "Field-Audited Deployments"}</span>
                 </div>
-                <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-950">
-                  {lang === "hi" ? "सत्यापित समाधान व असर बही" : "Verified Societal Impact Ledger"}
+                <h1 className="font-editorial text-4xl sm:text-5xl uppercase tracking-tight">
+                  {lang === "hi" ? "सत्यापित समाधान व असर प्रदर्शनी" : "Verified Impact Showcase & Ledger"}
                 </h1>
-                <p className="text-sm sm:text-base text-zinc-600 leading-relaxed font-normal">
+                <p className="text-sm sm:text-base text-stone-200 leading-relaxed">
                   {lang === "hi"
                     ? "कॉलेज इंजीनियरिंग टीमों द्वारा पूरे किए गए ज़मीनी समाधान। प्रत्येक कार्य का गाँव में भौतिक परीक्षण व अधिकारियों द्वारा सत्यापन किया गया है।"
-                    : "Publicly recorded engineering deployments. Every intervention undergoes physical field testing, community verification, and audit by district engineers."}
+                    : "Publicly audited rural engineering outcomes deployed by Madhya Pradesh colleges and certified by District Engineers."}
                 </p>
               </div>
 
-              {/* Metrics Counter Cards */}
               <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs text-left">
-                  <div className="text-xs text-zinc-500 font-medium">
+                <div className="rounded-2xl border border-white/15 bg-white/10 p-4 text-left">
+                  <div className="text-[11px] uppercase tracking-wider text-stone-300 font-bold">
                     {lang === "hi" ? "सत्यापित कार्य" : "Interventions"}
                   </div>
-                  <div className="text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-zinc-950 mt-1">
-                    {entries.length}
-                  </div>
+                  <div className="font-editorial text-3xl text-[#F4A261] mt-1">{entries.length}</div>
                 </div>
-                <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs text-left">
-                  <div className="text-xs text-zinc-500 font-medium">
-                    {lang === "hi" ? "लाभान्वित नागरिक" : "Beneficiaries"}
+                <div className="rounded-2xl border border-white/15 bg-white/10 p-4 text-left">
+                  <div className="text-[11px] uppercase tracking-wider text-stone-300 font-bold">
+                    {lang === "hi" ? "लाभान्वित" : "Beneficiaries"}
                   </div>
-                  <div className="text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-zinc-950 mt-1">
+                  <div className="font-editorial text-3xl text-white mt-1">
                     {totalBeneficiaries.toLocaleString("en-IN")}
                   </div>
                 </div>
-                <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs text-left">
-                  <div className="text-xs text-zinc-500 font-medium">
-                    {lang === "hi" ? "भौतिक सत्यापन" : "Field Verified"}
+                <div className="rounded-2xl border border-white/15 bg-white/10 p-4 text-left">
+                  <div className="text-[11px] uppercase tracking-wider text-stone-300 font-bold">
+                    {lang === "hi" ? "सत्यापन" : "Field Audit"}
                   </div>
-                  <div className="text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-[#2d5a43] mt-1">
-                    100%
-                  </div>
+                  <div className="font-editorial text-3xl text-emerald-300 mt-1">100%</div>
                 </div>
               </div>
             </div>
 
-            {/* Search, Filter & Export Toolbar */}
-            <div className="mt-8 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            {/* Search & Export Bar */}
+            <div className="bg-white rounded-2xl p-3 flex flex-col md:flex-row items-stretch md:items-center gap-3 text-stone-900 shadow-lg">
               <div className="relative flex-1">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={
                     lang === "hi"
-                      ? "शीर्षक, कॉलेज, ज़िला या सत्यापन अधिकारी खोजें..."
-                      : "Search ledger by title, university, district, or verifying officer..."
+                      ? "शीर्षक, कॉलेज, ज़िला या अधिकारी खोजें..."
+                      : "Search ledger by title, university, district, or officer..."
                   }
-                  className="w-full rounded-lg border border-zinc-300 bg-white pl-10 pr-4 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 outline-none focus:border-zinc-500 shadow-2xs"
+                  className="w-full rounded-xl border border-[#DDD8CE] bg-[#F9F8F6] pl-10 pr-4 py-2.5 text-sm outline-none focus:border-[#1B4332]"
                 />
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <select
-                  value={selectedDistrict}
-                  onChange={(e) => setSelectedDistrict(e.target.value)}
-                  className="rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-800 outline-none focus:border-zinc-500 shadow-2xs font-medium cursor-pointer"
-                >
-                  <option value="ALL">All districts</option>
-                  {districts
-                    .filter((d) => d !== "ALL")
-                    .map((d) => (
-                      <option key={d} value={d}>
-                        {d} District
-                      </option>
-                    ))}
-                </select>
+              <select
+                value={selectedDistrict}
+                onChange={(e) => setSelectedDistrict(e.target.value)}
+                className="rounded-xl border border-[#DDD8CE] bg-[#F9F8F6] px-3.5 py-2.5 text-sm font-semibold cursor-pointer outline-none"
+              >
+                <option value="ALL">All Districts</option>
+                {districts
+                  .filter((d) => d !== "ALL")
+                  .map((d) => (
+                    <option key={d} value={d}>
+                      {d} District
+                    </option>
+                  ))}
+              </select>
 
-                <button
-                  type="button"
-                  onClick={handleExportCSV}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-800 transition cursor-pointer shadow-2xs shrink-0"
-                >
-                  <Download className="h-3.5 w-3.5 text-zinc-500" />
-                  <span>Export CSV</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1B4332] hover:bg-[#143326] text-white text-xs font-bold transition cursor-pointer shrink-0"
+              >
+                <Download className="h-4 w-4 text-[#F4A261]" />
+                <span>Export CSV</span>
+              </button>
             </div>
           </div>
         </section>
 
-        {/* Ledger Entries List */}
-        <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-10 space-y-6">
-          <div className="flex items-center justify-between text-xs text-zinc-500 font-mono">
-            <span>Displaying {filteredEntries.length} verified audit records</span>
-            <span>Recorded in Madhya Pradesh Public Ledger</span>
+        {/* Plan India-style Editorial Highlights */}
+        <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 pt-10 space-y-6">
+          <div className="flex items-center gap-2">
+            <Award className="w-5 h-5 text-[#D97706]" />
+            <h2 className="font-editorial text-2xl uppercase text-[#1B4332]">
+              {lang === "hi" ? "प्रमुख प्रमाणित सफलता गाथाएँ" : "Featured Audited Case Studies"}
+            </h2>
           </div>
 
-          <div className="space-y-6">
-            {filteredEntries.map((item) => {
-              const DomainIcon = DOMAIN_ICONS[item.domain] || Droplets;
-
-              return (
-                <div
-                  key={item.id}
-                  className="rounded-xl border border-zinc-200 bg-white p-6 shadow-2xs hover:border-zinc-400 transition-colors space-y-5"
-                >
-                  {/* Top Row: Meta info & Verification Badge */}
-                  <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-zinc-100">
-                    <div className="flex items-start gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-700 shrink-0 mt-0.5">
-                        <DomainIcon className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 text-xs">
-                          <span className="font-mono text-[11px] font-medium text-zinc-500">
-                            Record #{item.id}
-                          </span>
-                          <span className="text-zinc-300">·</span>
-                          <span className="text-zinc-700 font-medium">
-                            {item.district} District
-                          </span>
-                        </div>
-                        <h3 className="text-lg font-semibold text-zinc-950 mt-1 leading-snug">
-                          {item.title}
-                        </h3>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-zinc-100 border border-zinc-200 text-zinc-800 font-mono">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-800" />
-                        <span>Audited & certified</span>
-                      </span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {EDITORIAL_CASE_STUDIES.map((story) => (
+              <article
+                key={story.id}
+                className="group relative h-80 rounded-2xl overflow-hidden shadow-md border border-[#E5E1D8]"
+              >
+                <img
+                  src={story.afterImage}
+                  alt={story.titleEn}
+                  onError={(e) => handleImageError(e, story.tagEn)}
+                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div className="editorial-photo-overlay absolute inset-0" />
+                <div className="relative z-10 h-full p-5 flex flex-col justify-between text-white">
+                  <span className="self-start px-2.5 py-1 rounded bg-[#F4A261] text-[#143326] text-[10px] font-bold uppercase tracking-wider">
+                    {lang === "hi" ? story.tagHi : story.tagEn}
+                  </span>
+                  <div className="space-y-2">
+                    <h3 className="font-editorial text-xl leading-tight">
+                      {lang === "hi" ? story.titleHi : story.titleEn}
+                    </h3>
+                    <div className="flex items-center justify-between text-xs pt-1">
+                      <span className="text-emerald-200 font-semibold">{story.studentTeam}</span>
                       <Link
-                        to={`/challenges/${item.challengeId}`}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-zinc-700 hover:text-zinc-950 border border-zinc-200 rounded-md px-2.5 py-1 transition-colors bg-white hover:bg-zinc-50"
+                        to="/challenges/$id"
+                        params={{ id: String(story.challengeId) }}
+                        className="px-2.5 py-1 rounded bg-white text-[#143326] font-bold text-[11px]"
                       >
-                        <span>Case dossier</span>
-                        <ExternalLink className="h-3 w-3 text-zinc-400" />
+                        Read →
                       </Link>
                     </div>
                   </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
 
-                  {/* Quantitative Baseline vs Outcome Comparison */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-4 space-y-1">
-                      <span className="font-mono text-[10px] text-zinc-500 block">
-                        Baseline problem condition (pre-intervention)
-                      </span>
-                      <p className="text-xs sm:text-sm font-normal text-zinc-800 leading-relaxed">
-                        {item.baselineMetric}
-                      </p>
-                    </div>
+        {/* Detailed Quantitative Ledger Cards */}
+        <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-10 pb-20 space-y-6">
+          <div className="text-xs text-stone-500 font-mono">
+            Displaying {filteredEntries.length} verified audit records
+          </div>
 
-                    <div className="rounded-lg border border-zinc-200/90 bg-emerald-50/30 p-4 space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-[10px] text-zinc-600 font-medium">
-                          Measured field outcome (post-deployment)
-                        </span>
-                        <span className="font-mono text-xs font-medium text-emerald-900 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
-                          {item.improvementPercentage}
-                        </span>
-                      </div>
-                      <p className="text-xs sm:text-sm font-medium text-zinc-950 leading-relaxed">
-                        {item.outcomeMetric}
-                      </p>
+          <div className="space-y-6">
+            {filteredEntries.map((item) => (
+              <div
+                key={item.id}
+                className="rounded-2xl border border-[#E5E1D8] bg-white p-6 shadow-sm space-y-5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#E5E1D8]">
+                  <div>
+                    <div className="flex items-center gap-2 text-xs font-mono text-stone-500">
+                      <span>Record #{item.id}</span>
+                      <span>·</span>
+                      <span className="font-bold text-[#1B4332]">{item.district} District</span>
                     </div>
+                    <h3 className="font-editorial text-2xl text-stone-950 mt-1">{item.title}</h3>
                   </div>
 
-                  {/* Evidence Photos (if provided) */}
-                  {(item.photoBefore || item.photoAfter) && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                      {item.photoBefore && (
-                        <div className="rounded-lg overflow-hidden border border-zinc-200 relative aspect-video bg-zinc-100">
-                          <img
-                            src={item.photoBefore}
-                            alt="Pre-intervention condition"
-                            className="w-full h-full object-cover"
-                          />
-                          <span className="absolute bottom-2 left-2 bg-zinc-900/80 text-white text-[10px] font-mono px-2 py-0.5 rounded">
-                            Baseline condition
-                          </span>
-                        </div>
-                      )}
-                      {item.photoAfter && (
-                        <div className="rounded-lg overflow-hidden border border-zinc-200 relative aspect-video bg-zinc-100">
-                          <img
-                            src={item.photoAfter}
-                            alt="Deployed solution in field"
-                            className="w-full h-full object-cover"
-                          />
-                          <span className="absolute bottom-2 left-2 bg-zinc-900/80 text-white text-[10px] font-mono px-2 py-0.5 rounded">
-                            Deployed solution in field
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Audit Notes */}
-                  <p className="text-xs text-zinc-600 leading-relaxed">
-                    <strong className="text-zinc-900 font-medium">Audit notes:</strong> {item.notes}
-                  </p>
-
-                  {/* Footer Metadata */}
-                  <div className="pt-4 border-t border-zinc-100 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                    <div>
-                      <span className="font-mono text-[10px] text-zinc-500 block">
-                        Lead university lab
-                      </span>
-                      <span className="font-medium text-zinc-900">
-                        {item.partnerUniversity}
-                      </span>
-                    </div>
-
-                    <div>
-                      <span className="font-mono text-[10px] text-zinc-500 block">
-                        Certified by
-                      </span>
-                      <span className="font-medium text-zinc-900">
-                        {item.verifiedBy}
-                      </span>
-                    </div>
-
-                    <div>
-                      <span className="font-mono text-[10px] text-zinc-500 block">
-                        Verified beneficiaries
-                      </span>
-                      <span className="font-medium text-zinc-900 tabular-nums font-mono">
-                        {item.verificationDate} · {item.beneficiaries.toLocaleString("en-IN")} citizens
-                      </span>
-                    </div>
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[#1B4332] text-white">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#F4A261]" />
+                      <span>Audited & Certified</span>
+                    </span>
+                    <Link
+                      to="/challenges/$id"
+                      params={{ id: String(item.challengeId) }}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#1B4332] border border-[#E5E1D8] rounded-xl px-3 py-1.5 bg-[#F9F8F6] hover:bg-[#F3F1EC]"
+                    >
+                      <span>Case Dossier</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </Link>
                   </div>
                 </div>
-              );
-            })}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="rounded-xl border border-[#E5E1D8] bg-[#F9F8F6] p-4 space-y-1">
+                    <span className="font-mono text-[10px] uppercase text-stone-500 block">
+                      Baseline Condition (Before)
+                    </span>
+                    <p className="text-sm text-stone-800">{item.baselineMetric}</p>
+                  </div>
+
+                  <div className="rounded-xl border border-[#1B4332]/25 bg-[#1B4332]/5 p-4 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[10px] uppercase text-[#1B4332] font-bold">
+                        Measured Outcome (After)
+                      </span>
+                      <span className="font-mono text-xs font-bold text-[#143326] bg-[#F4A261] px-2 py-0.5 rounded">
+                        {item.improvementPercentage}
+                      </span>
+                    </div>
+                    <p className="text-sm font-bold text-stone-950">{item.outcomeMetric}</p>
+                  </div>
+                </div>
+
+                {(item.photoBefore || item.photoAfter) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {item.photoBefore && (
+                      <div className="rounded-xl overflow-hidden border border-[#E5E1D8] relative aspect-video bg-stone-100">
+                        <img
+                          src={item.photoBefore}
+                          alt="Before"
+                          onError={(e) => handleImageError(e, "Baseline Condition")}
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute bottom-2 left-2 bg-black/75 text-white text-[11px] font-bold px-2.5 py-1 rounded">
+                          Before Intervention
+                        </span>
+                      </div>
+                    )}
+                    {item.photoAfter && (
+                      <div className="rounded-xl overflow-hidden border border-[#E5E1D8] relative aspect-video bg-stone-100">
+                        <img
+                          src={item.photoAfter}
+                          alt="After"
+                          onError={(e) => handleImageError(e, "Deployed Solution")}
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute bottom-2 left-2 bg-[#1B4332] text-[#F4A261] text-[11px] font-bold px-2.5 py-1 rounded">
+                          After College Lab Solution ✓
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="pt-4 border-t border-[#E5E1D8] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <span className="font-mono text-[10px] uppercase text-stone-500 block">Lead Lab</span>
+                    <span className="font-bold text-stone-900">{item.partnerUniversity}</span>
+                  </div>
+                  <div>
+                    <span className="font-mono text-[10px] uppercase text-stone-500 block">Certified By</span>
+                    <span className="font-bold text-stone-900">{item.verifiedBy}</span>
+                  </div>
+                  <div>
+                    <span className="font-mono text-[10px] uppercase text-stone-500 block">Beneficiaries</span>
+                    <span className="font-bold text-[#1B4332] font-mono">
+                      {item.verificationDate} · {item.beneficiaries.toLocaleString("en-IN")} citizens
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
       </main>
 
-      {/* Universal 4-link Footer */}
       <Footer />
     </div>
   );
 }
+
+export default ImpactLedgerPage;
