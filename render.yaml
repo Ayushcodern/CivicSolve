@@ -40,5 +40,5 @@ databases:
   - name: civicsolve-db
     plan: free
     databaseName: civicsolve
-    user: postgres
+    user: civicsolve_user
 
