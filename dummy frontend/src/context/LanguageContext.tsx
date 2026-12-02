@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { Droplets, Route as RoadIcon, Trash2, Sprout, HeartPulse, CheckCircle2, Clock, Inbox, GraduationCap } from "lucide-react";
+import { Droplets, Route as RoadIcon, Trash2, Sprout, HeartPulse, Layers, CheckCircle2, Clock, Inbox, GraduationCap } from "lucide-react";
 
 export type Lang = "hi" | "en";
 
@@ -67,6 +67,15 @@ export const CATEGORIES: CategoryMeta[] = [
     icon: HeartPulse,
     colorClass: "bg-white/90 text-zinc-900 border-zinc-200 hover:border-emerald-700/60 hover:bg-zinc-50/80",
   },
+  {
+    key: "OTHER",
+    nameHi: "अन्य समस्या",
+    nameEn: "Other",
+    subHi: "बिजली, स्कूल, नेटवर्क या अन्य",
+    subEn: "Electricity, school, network or other",
+    icon: Layers,
+    colorClass: "bg-white/90 text-zinc-900 border-zinc-200 hover:border-emerald-700/60 hover:bg-zinc-50/80",
+  },
 ];
 
 export const STATUS_MAP: Record<string, StatusMeta> = {
@@ -74,42 +83,42 @@ export const STATUS_MAP: Record<string, StatusMeta> = {
     key: "SUBMITTED",
     labelHi: "प्राप्त",
     labelEn: "Received",
-    badgeClass: "bg-zinc-100 text-zinc-800 border-zinc-200",
+    badgeClass: "bg-sky-50 text-sky-900 border-sky-200",
     icon: Inbox,
   },
   AI_ANALYZED: {
     key: "AI_ANALYZED",
     labelHi: "जाँच में",
     labelEn: "Being checked",
-    badgeClass: "bg-zinc-100 text-zinc-800 border-zinc-200",
+    badgeClass: "bg-amber-50 text-amber-900 border-amber-200",
     icon: Clock,
   },
   VALIDATED: {
     key: "VALIDATED",
     labelHi: "सत्यापित",
     labelEn: "Verified",
-    badgeClass: "bg-zinc-100 text-zinc-800 border-zinc-200",
+    badgeClass: "bg-amber-100/80 text-amber-950 border-amber-300",
     icon: Clock,
   },
   MATCHED: {
     key: "MATCHED",
     labelHi: "कॉलेज को सौंपा",
-    labelEn: "Given to college",
-    badgeClass: "bg-emerald-50 text-emerald-900 border-emerald-200",
+    labelEn: "Matched to College Lab",
+    badgeClass: "bg-[#1B4332]/10 text-[#1B4332] border-[#1B4332]/25",
     icon: GraduationCap,
   },
   IN_PROGRESS: {
     key: "IN_PROGRESS",
     labelHi: "काम चालू",
     labelEn: "In progress",
-    badgeClass: "bg-emerald-50 text-emerald-900 border-emerald-200",
+    badgeClass: "bg-orange-50 text-orange-900 border-orange-200",
     icon: GraduationCap,
   },
   RESOLVED: {
     key: "RESOLVED",
     labelHi: "हल हुआ",
     labelEn: "Solved",
-    badgeClass: "bg-emerald-50 text-emerald-900 border-emerald-200",
+    badgeClass: "bg-[#1B4332] text-white border-[#143326]",
     icon: CheckCircle2,
   },
 };
@@ -333,6 +342,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (upper.includes("SANITATION") || upper.includes("WASTE")) return CATEGORIES[2];
     if (upper.includes("AGRI") || upper.includes("CROP") || upper.includes("FARM")) return CATEGORIES[3];
     if (upper.includes("HEALTH") || upper.includes("MEDICAL")) return CATEGORIES[4];
+    if (upper.includes("OTHER") || upper.includes("POWER") || upper.includes("EDU")) return CATEGORIES[5];
     return CATEGORIES[0];
   };
 
@@ -359,22 +369,33 @@ export const useLanguage = () => {
  * Large, high-contrast, always-visible Hindi / English toggle switch
  * Designed for 48px touch targets on mobile & desktop
  */
-export const LanguageSwitch: React.FC<{ className?: string }> = ({ className = "" }) => {
+export const LanguageSwitch: React.FC<{ className?: string; onHero?: boolean }> = ({
+  className = "",
+  onHero = false,
+}) => {
   const { lang, setLang } = useLanguage();
 
   return (
     <div
       role="group"
       aria-label="Language selection"
-      className={`inline-flex items-center rounded-lg p-1 bg-zinc-100 border border-zinc-300 shadow-xs ${className}`}
+      className={`inline-flex items-center rounded-lg p-1 border transition-colors ${
+        onHero
+          ? "bg-white/15 border-white/25 backdrop-blur-md"
+          : "bg-[#F3F1EC] border-[#E5E1D8]"
+      } ${className}`}
     >
       <button
         type="button"
         onClick={() => setLang("hi")}
-        className={`px-3 py-1.5 min-h-[40px] rounded-md font-medium text-xs sm:text-sm transition-all cursor-pointer ${
+        className={`px-2.5 py-1 min-h-[34px] rounded-md font-semibold text-xs transition-all cursor-pointer ${
           lang === "hi"
-            ? "bg-zinc-950 text-white shadow-xs font-bold"
-            : "text-zinc-700 hover:text-zinc-950 hover:bg-zinc-200/60"
+            ? onHero
+              ? "bg-[#F4A261] text-[#143326] shadow-xs font-bold"
+              : "bg-[#1B4332] text-white shadow-xs font-bold"
+            : onHero
+            ? "text-white/90 hover:text-white hover:bg-white/10"
+            : "text-stone-700 hover:text-stone-950 hover:bg-white/70"
         }`}
       >
         हिन्दी
@@ -382,13 +403,17 @@ export const LanguageSwitch: React.FC<{ className?: string }> = ({ className = "
       <button
         type="button"
         onClick={() => setLang("en")}
-        className={`px-3 py-1.5 min-h-[40px] rounded-md font-medium text-xs sm:text-sm transition-all cursor-pointer ${
+        className={`px-2.5 py-1 min-h-[34px] rounded-md font-semibold text-xs transition-all cursor-pointer ${
           lang === "en"
-            ? "bg-zinc-950 text-white shadow-xs font-bold"
-            : "text-zinc-700 hover:text-zinc-950 hover:bg-zinc-200/60"
+            ? onHero
+              ? "bg-[#F4A261] text-[#143326] shadow-xs font-bold"
+              : "bg-[#1B4332] text-white shadow-xs font-bold"
+            : onHero
+            ? "text-white/90 hover:text-white hover:bg-white/10"
+            : "text-stone-700 hover:text-stone-950 hover:bg-white/70"
         }`}
       >
-        English
+        EN
       </button>
     </div>
   );

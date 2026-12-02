@@ -1,19 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import React from "react";
-import {
-  Landmark,
-  Activity,
-  Layers,
-  MapPin,
-  TrendingUp,
-  ShieldCheck,
-  CheckCircle2,
-  FileSpreadsheet,
-  ArrowRight,
-  Download,
-  AlertTriangle,
-  Building,
-} from "lucide-react";
+import { Landmark, MapPin, ShieldCheck, FileSpreadsheet, ArrowRight, AlertTriangle } from "lucide-react";
+import { DashboardNav } from "../../components/DashboardNav";
+import { Footer } from "../../components/Footer";
+import { CIVIC_PHOTOS, handleImageError } from "../../lib/media";
 
 export const Route = createFileRoute("/roles/government")({
   component: GovernmentRolePortal,
@@ -21,211 +11,91 @@ export const Route = createFileRoute("/roles/government")({
 
 function GovernmentRolePortal() {
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      {/* Top Banner */}
-      <div className="border-b bg-primary text-primary-foreground py-2 text-xs">
-        <div className="w-full px-6 lg:px-12 xl:px-16 flex items-center justify-between">
-          <span className="opacity-90 font-medium">
-            State Command & Control Intelligence · Government of Madhya Pradesh
-          </span>
-          <div className="flex items-center gap-4">
-            <Link to="/" className="hover:underline">
-              ← Main Portal
-            </Link>
-            <Link to="/impact" className="hover:underline">
-              Public Impact Ledger
-            </Link>
-          </div>
-        </div>
-      </div>
+    <div className="min-h-screen bg-[#F9F8F6] text-stone-900 flex flex-col">
+      <DashboardNav />
 
-      {/* Header */}
-      <header className="border-b bg-card/60 backdrop-blur-md sticky top-0 z-40">
-        <div className="w-full px-6 lg:px-12 xl:px-16 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground font-display font-bold text-lg shadow-sm">
-              C
-            </div>
-            <div>
-              <span className="text-xl font-bold tracking-tight text-primary font-display block leading-none">
-                CivicSolve
-              </span>
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                Government & Administration Portal
-              </span>
-            </div>
-          </Link>
-
-          <div className="flex items-center gap-3">
-            <Link
-              to="/dashboard/moderator"
-              className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-border hover:bg-muted transition-colors"
-            >
-              Moderation Queue
-            </Link>
-            <Link
-              to="/dashboard/government"
-              className="inline-flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-xs"
-            >
+      <section className="relative bg-[#143326] text-white py-16 px-4 sm:px-8 lg:px-12 xl:px-16 overflow-hidden">
+        <img
+          src={CIVIC_PHOTOS.ROAD_AFTER}
+          alt="MP Governance Infrastructure"
+          onError={(e) => handleImageError(e, "Government Portal")}
+          className="absolute inset-0 w-full h-full object-cover opacity-20"
+        />
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+          <div className="space-y-5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#F4A261]">
               <Landmark className="h-4 w-4" />
-              <span>Govt KPI Intelligence</span>
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      {/* Hero Section */}
-      <section className="border-b bg-radial from-card via-background to-background py-16 px-6">
-        <div className="w-full px-6 lg:px-12 xl:px-16 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-xs font-semibold text-blue-600 mb-4">
-              <Landmark className="h-4 w-4" />
-              District Administration & State Department Leadership
+              District Administration & State Command
             </div>
-            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-foreground font-display leading-[1.1]">
+            <h1 className="font-editorial text-4xl sm:text-6xl uppercase tracking-tight leading-[1.05]">
               Data-Driven Governance. Verified District Outcomes.
             </h1>
-            <p className="mt-4 text-base sm:text-lg text-muted-foreground leading-relaxed">
-              Equip District Magistrates, Commissioners, and department engineers with automated
-              PostGIS spatial clustering, AI-ranked priority metrics, and an auditable public ledger
-              for transparent societal problem resolution.
+            <p className="text-base text-stone-200 leading-relaxed">
+              Equip District Magistrates and department engineers with spatial clustering, AI-ranked urgency metrics, and audit-grade impact tracking.
             </p>
-
-            <div className="mt-8 flex flex-wrap gap-4">
+            <div className="flex flex-wrap gap-3 pt-2">
               <Link
                 to="/dashboard/government"
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition-all shadow-md"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#F4A261] hover:bg-[#ef9248] px-6 py-3 text-sm font-bold text-[#143326] transition shadow-md"
               >
-                <span>Launch District Heatmap Intelligence</span>
+                <span>Launch District Heatmap</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 to="/dashboard/moderator"
-                className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-5 py-3 text-sm font-semibold hover:bg-muted transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 px-5 py-3 text-sm font-bold text-white transition"
               >
-                <span>Open State Moderation Triage</span>
+                <span>Open Moderation Queue</span>
               </Link>
             </div>
           </div>
 
-          {/* Cards for Administrative Value */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-2">
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-blue-500/10 text-blue-500">
-                <MapPin className="h-5 w-5" />
-              </div>
-              <h3 className="font-bold text-base">PostGIS Spatial Heatmaps</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Visualize multi-district clustering of water quality failures, road washouts, and healthcare shortages using interactive OpenStreetMap layers.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-2">
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-destructive/10 text-destructive">
-                <AlertTriangle className="h-5 w-5" />
-              </div>
-              <h3 className="font-bold text-base">ML Priority Ranking</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Objective 0-100 mathematical scoring combining severity, affected population, environmental recurrence, and public health hazard indicators.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-2">
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-leaf/10 text-leaf">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <h3 className="font-bold text-base">Audit-Grade Accountability</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Ensure state funds and CSR allocations are disbursed only after physical engineering inspection certificates are recorded on the public ledger.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-2">
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-purple-500/10 text-purple-500">
-                <FileSpreadsheet className="h-5 w-5" />
-              </div>
-              <h3 className="font-bold text-base">One-Click Executive Export</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Export comprehensive CSV and PDF dossier briefs for legislative inquiries, departmental reviews, and district planning committee meetings.
-              </p>
-            </div>
+            {[
+              { icon: MapPin, title: "Spatial Heatmaps", desc: "Visualize multi-district clustering of water, road & health bottlenecks." },
+              { icon: AlertTriangle, title: "ML Priority Scoring", desc: "Objective 0–100 scoring combining severity, population & hazard." },
+              { icon: ShieldCheck, title: "Audit Accountability", desc: "Disburse funds only after physical engineering signoff certificates." },
+              { icon: FileSpreadsheet, title: "Executive Exports", desc: "One-click CSV analytics for collectorate review meetings." },
+            ].map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <div key={idx} className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md p-5 space-y-2">
+                  <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#F4A261] text-[#143326]">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <h3 className="font-bold text-base text-white">{item.title}</h3>
+                  <p className="text-xs text-stone-200 leading-relaxed">{item.desc}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Administrative KPIs */}
-      <section className="py-16 px-6 lg:px-12 xl:px-16 w-full">
-        <h2 className="text-2xl sm:text-3xl font-bold font-display text-center mb-3">
-          Cross-Departmental Governance Modules
-        </h2>
-        <p className="text-sm text-muted-foreground text-center max-w-xl mx-auto mb-12">
-          Unified command tools for state officers, district collectors, and technical evaluators.
-        </p>
-
+      <section className="py-16 px-4 sm:px-8 lg:px-12 xl:px-16 w-full flex-1">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-xs flex flex-col justify-between">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md inline-block mb-3">
-                Command Module 1
-              </span>
-              <h3 className="font-bold text-lg text-foreground mb-2">District Heatmap & KPIs</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Track district-by-district demand indicators across Indore, Bhopal, Dhar, Barwani, and Ujjain with live PostGIS geographic clustering.
-              </p>
+          {[
+            { tag: "Module 1", title: "District Heatmap & KPIs", desc: "Track district demand across Indore, Bhopal, Dhar, Barwani and Ujjain.", to: "/dashboard/government", cta: "Launch Analytics →" },
+            { tag: "Module 2", title: "State Moderation Triage", desc: "Verify AI classifications and merge geographic duplicate reports.", to: "/dashboard/moderator", cta: "Open Review Queue →" },
+            { tag: "Module 3", title: "Public Impact Ledger", desc: "Official certification registry logging before/after benchmarks.", to: "/impact", cta: "Inspect Ledger →" },
+          ].map((mod, idx) => (
+            <div key={idx} className="rounded-2xl border border-[#E5E1D8] bg-white p-6 shadow-sm flex flex-col justify-between space-y-4">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-[#143326] bg-[#F4A261] px-2.5 py-1 rounded-md inline-block mb-3">
+                  {mod.tag}
+                </span>
+                <h3 className="font-editorial text-2xl text-[#1B4332]">{mod.title}</h3>
+                <p className="text-xs sm:text-sm text-stone-600 mt-1.5 leading-relaxed">{mod.desc}</p>
+              </div>
+              <Link to={mod.to as any} className="text-xs font-bold text-[#1B4332] hover:underline">
+                {mod.cta}
+              </Link>
             </div>
-            <Link
-              to="/dashboard/government"
-              className="mt-6 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
-            >
-              <span>Launch Govt Analytics</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-xs flex flex-col justify-between">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-amber-600 bg-amber-50 px-2.5 py-1 rounded-md inline-block mb-3">
-                Command Module 2
-              </span>
-              <h3 className="font-bold text-lg text-foreground mb-2">State Moderation Triage</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Examine incoming field reports, verify AI classifications, merge geographic duplicates via side-by-side comparison, and approve for university matching.
-              </p>
-            </div>
-            <Link
-              to="/dashboard/moderator"
-              className="mt-6 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
-            >
-              <span>Open Review Queue</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-xs flex flex-col justify-between">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-md inline-block mb-3">
-                Command Module 3
-              </span>
-              <h3 className="font-bold text-lg text-foreground mb-2">Public Verified Impact Ledger</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Official certification registry logging quantitative before-and-after benchmarks, engineering signoffs, and beneficiary headcounts.
-              </p>
-            </div>
-            <Link
-              to="/impact"
-              className="mt-6 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
-            >
-              <span>Inspect Public Ledger</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+          ))}
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t bg-card py-8 px-6 text-xs text-muted-foreground text-center">
-        <p>© 2026 CivicSolve · District Administration & Governance Portal · Government of Madhya Pradesh</p>
-      </footer>
+      <Footer />
     </div>
   );
 }

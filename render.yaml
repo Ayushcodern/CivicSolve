@@ -1,0 +1,44 @@
+services:
+  # ── CivicSolve Spring Boot Backend Service ──────────────────
+  - type: web
+    name: civicsolve-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: Dockerfile
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SERVER_PORT
+        value: 8080
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: civicsolve-db
+          property: host
+      - key: POSTGRES_PORT
+        fromDatabase:
+          name: civicsolve-db
+          property: port
+      - key: POSTGRES_DB
+        fromDatabase:
+          name: civicsolve-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: civicsolve-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: civicsolve-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: HIBERNATE_DDL_AUTO
+        value: update
+
+databases:
+  # ── Managed PostgreSQL for CivicSolve ───────────────────────
+  - name: civicsolve-db
+    plan: free
+    databaseName: civicsolve
+    user: postgres
+

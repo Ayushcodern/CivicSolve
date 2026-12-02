@@ -92,9 +92,9 @@ export interface UniversityProject {
 }
 
 const STORAGE_KEYS = {
-  CHALLENGES: "civicsolve_challenges_v2",
-  PROJECTS: "civicsolve_projects_v2",
-  LEDGER: "civicsolve_ledger_v2",
+  CHALLENGES: "civicsolve_challenges_v3",
+  PROJECTS: "civicsolve_projects_v3",
+  LEDGER: "civicsolve_ledger_v3",
 };
 
 // INITIAL SEED DATA: High-fidelity Madhya Pradesh societal challenges
@@ -119,9 +119,8 @@ const INITIAL_CHALLENGES: Challenge[] = [
     duplicateOfId: null,
     createdAt: new Date(Date.now() - 3600000 * 28).toISOString(),
     evidenceUrls: [
-      "https://images.unsplash.com/photo-1581244277943-fe4a9c777189?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1574482620811-1aa16ffe3c82?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1584820927498-cfe5211fd8bf?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1556742212-5b321f3c261b?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1613679358839-d897e8dc1437?auto=format&fit=crop&w=1200&q=80",
     ],
   },
   {
@@ -145,7 +144,6 @@ const INITIAL_CHALLENGES: Challenge[] = [
     createdAt: new Date(Date.now() - 3600000 * 72).toISOString(),
     evidenceUrls: [
       "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=1200&q=80",
-      "https://images.unsplash.com/photo-1508873696983-2df5293cb32b?auto=format&fit=crop&w=1200&q=80",
     ],
     matchedUniversity: {
       institutionId: 2,
@@ -277,7 +275,9 @@ const INITIAL_CHALLENGES: Challenge[] = [
     reportedPopulation: 1200,
     duplicateOfId: null,
     createdAt: new Date(Date.now() - 3600000 * 12).toISOString(),
-    evidenceUrls: [],
+    evidenceUrls: [
+      "https://images.unsplash.com/photo-1509391365360-2e959784a276?auto=format&fit=crop&w=1200&q=80",
+    ],
   },
   {
     challengeId: 8,
@@ -300,6 +300,58 @@ const INITIAL_CHALLENGES: Challenge[] = [
     createdAt: new Date(Date.now() - 3600000 * 18).toISOString(),
     evidenceUrls: [
       "https://images.unsplash.com/photo-1584467735871-8e85353a8413?auto=format&fit=crop&w=1200&q=80",
+    ],
+  },
+  {
+    challengeId: 9,
+    userId: 101,
+    title: "Rusty Handpump & Iron Contamination Near Rampur Primary School",
+    description:
+      "The community handpump outside Rampur Primary School emits reddish-brown water with metallic odor after monsoon recharge. Over 1,400 villagers and 240 students depend on this point daily. Laboratory rapid-kit check shows high dissolved iron and turbidity.",
+    domain: "WATER",
+    subDomain: "Rural Handpump Bio-Sand & Iron Removal Filter",
+    priorityScore: 86.0,
+    priorityExplanation:
+      "रामपुर प्राथमिक स्कूल के पास 1,400 ग्रामीणों और 240 बच्चों के पीने के पानी में अत्यधिक आयरन व गंदगी पाए जाने से इसे प्राथमिकता दी गई है।",
+    status: "MATCHED",
+    lat: 22.8421,
+    lon: 75.7912,
+    district: "Indore",
+    villageOrWard: "Rampur Ward 2",
+    reportedPopulation: 1400,
+    duplicateOfId: null,
+    createdAt: new Date(Date.now() - 3600000 * 36).toISOString(),
+    evidenceUrls: [
+      "https://images.unsplash.com/photo-1556742212-5b321f3c261b?auto=format&fit=crop&w=1200&q=80",
+    ],
+    matchedUniversity: {
+      institutionId: 1,
+      name: "Indian Institute of Technology (IIT) Indore",
+      department: "Center of Excellence in Water Quality",
+      matchScore: 95,
+    },
+  },
+  {
+    challengeId: 10,
+    userId: 101,
+    title: "Clogged Monsoon Culvert & Waterlogging on Gram Panchayat Link Road",
+    description:
+      "Stormwater drainage culvert near the Rampur milk collection center is blocked by silt and broken concrete slabs, flooding the approach lane for tractors and school buses every rain spell.",
+    domain: "ROAD_INFRASTRUCTURE",
+    subDomain: "Rural Culvert Desilting & Pervious Apron Repair",
+    priorityScore: 74.5,
+    priorityExplanation:
+      "मुख्य ग्रामीण संपर्क मार्ग पर जलभराव से दूध डेयरी वाहन और स्कूली बसें फँसने की समस्या के कारण जाँच में लिया गया है।",
+    status: "AI_ANALYZED",
+    lat: 22.851,
+    lon: 75.805,
+    district: "Indore",
+    villageOrWard: "Rampur East",
+    reportedPopulation: 950,
+    duplicateOfId: null,
+    createdAt: new Date(Date.now() - 3600000 * 10).toISOString(),
+    evidenceUrls: [
+      "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=1200&q=80",
     ],
   },
 ];
@@ -505,7 +557,7 @@ const INITIAL_LEDGER: ImpactLedgerEntry[] = [
     photoBefore:
       "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=1200&q=80",
     photoAfter:
-      "https://images.unsplash.com/photo-1508873696983-2df5293cb32b?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1788976865016-23f3a922e8f2?auto=format&fit=crop&w=1200&q=80",
   },
   {
     id: 103,
@@ -524,9 +576,9 @@ const INITIAL_LEDGER: ImpactLedgerEntry[] = [
     notes:
       "Installed community solar-powered electro-coagulation unit processing 5,000 liters/hour with automatic sand and activated carbon polisher.",
     photoBefore:
-      "https://images.unsplash.com/photo-1541888946425-d0fbb186f5f7?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1556742212-5b321f3c261b?auto=format&fit=crop&w=1200&q=80",
     photoAfter:
-      "https://images.unsplash.com/photo-1584467735871-8e85353a8413?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1613679358839-d897e8dc1437?auto=format&fit=crop&w=1200&q=80",
   },
 ];
 
