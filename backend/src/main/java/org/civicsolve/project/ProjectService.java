@@ -95,11 +95,7 @@ public class ProjectService {
             }
         }
 
-        if (facultyUserId == null) {
-            facultyUserId = userRepository.findByEmail("faculty@aitr.ac.in")
-                    .map(User::getUserId)
-                    .orElse(2L);
-        }
+
 
         Project project = Project.builder()
                 .challengeId(challengeId)
@@ -308,6 +304,17 @@ public class ProjectService {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new NoSuchElementException("Project not found with ID: " + projectId));
         return mapToResponseDTO(project);
+    }
+
+    /**
+     * Returns every project, newest first. Used by college dashboards so all faculty see shared work.
+     */
+    @Transactional(readOnly = true)
+    public List<ProjectResponseDTO> getAllProjects() {
+        return projectRepository.findAll().stream()
+                .sorted((a, b) -> Long.compare(b.getProjectId(), a.getProjectId()))
+                .map(this::mapToResponseDTO)
+                .collect(Collectors.toList());
     }
 
     private ProjectResponseDTO mapToResponseDTO(Project project) {

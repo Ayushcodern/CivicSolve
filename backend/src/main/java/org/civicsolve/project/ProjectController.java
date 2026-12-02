@@ -85,6 +85,14 @@ public class ProjectController {
     }
 
     /**
+     * Lists all projects with team, milestones, and stage.
+     */
+    @GetMapping
+    public ResponseEntity<?> getAllProjects() {
+        return ResponseEntity.ok(projectService.getAllProjects());
+    }
+
+    /**
      * Returns project team, milestones, and current stage.
      */
     @GetMapping("/{id}")

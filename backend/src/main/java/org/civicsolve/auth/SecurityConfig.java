@@ -73,6 +73,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/analytics/**").permitAll()
                         // Actuator health check
                         .requestMatchers("/actuator/**").permitAll()
+                        // Let real error statuses through instead of masking them as 401
+                        .requestMatchers("/error").permitAll()
                         // Static / uploads read access
                         .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
                         // Moderator role guard
