@@ -37,8 +37,8 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
               </h2>
               <p className="text-sm text-stone-600 mt-2.5 leading-relaxed">
                 {lang === "hi"
-                  ? "इस सुविधा का उपयोग करने के लिए आपको पहले अपने मोबाइल OTP या कॉलेज खाते से लॉगिन करना होगा।"
-                  : "Sign in with your mobile OTP or College Lab account to report issues and track progress."}
+                  ? "इस सुविधा का उपयोग करने के लिए आपको पहले अपने ईमेल और पासवर्ड से लॉगिन करना होगा।"
+                  : "Sign in with your email and password to report issues and track progress."}
               </p>
             </div>
 

@@ -6,11 +6,7 @@ import {
   AlertCircle,
   Loader2,
   ShieldCheck,
-  CheckCircle2,
-  Smartphone,
-  ArrowRight,
-  GraduationCap,
-  UserCheck,
+  User as UserIcon,
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { api } from "../lib/api";
@@ -64,22 +60,49 @@ const AUTHORIZED_ROLES = [
   },
 ];
 
+// Roles a visitor may pick when creating an account. Privileged roles
+// (MODERATOR, ADMIN, GOVT, UNIVERSITY) are never self-assigned from the UI.
+const REGISTER_ROLES: { value: UserRole; label: string; labelHi: string }[] = [
+  { value: "CITIZEN", label: "Citizen", labelHi: "नागरिक" },
+  { value: "STUDENT", label: "Student", labelHi: "छात्र" },
+  { value: "FACULTY", label: "Faculty", labelHi: "प्रोफ़ेसर" },
+  { value: "INDUSTRY", label: "Industry", labelHi: "उद्योग" },
+];
+
+const dashboardFor = (role: UserRole): string => {
+  switch (role) {
+    case "CITIZEN":
+      return "/dashboard/citizen";
+    case "INDUSTRY":
+      return "/dashboard/industry";
+    case "MODERATOR":
+      return "/dashboard/moderator";
+    case "GOVT":
+    case "ADMIN":
+      return "/dashboard/government";
+    default:
+      return "/dashboard/university";
+  }
+};
+
+const getServerMessage = (err: unknown): string | undefined =>
+  (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+
+const getStatus = (err: unknown): number | undefined =>
+  (err as { response?: { status?: number } })?.response?.status;
+
 export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
   const { login } = useAuth();
   const { lang } = useLanguage();
   const navigate = useNavigate();
+  const hi = lang === "hi";
 
-  const [activeTab, setActiveTab] = useState<"citizen_otp" | "institutional">("citizen_otp");
+  const [mode, setMode] = useState<"login" | "register">("login");
 
-  // Citizen Phone + OTP State
-  const [phoneNumber, setPhoneNumber] = useState("9826012345");
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState("4821");
-  const [otpLoading, setOtpLoading] = useState(false);
-
-  // Institutional Email State
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<UserRole>("CITIZEN");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -99,76 +122,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
-  const handleSendOtp = (e: React.FormEvent) => {
-    e.preventDefault();
+  const switchMode = (next: "login" | "register") => {
+    setMode(next);
     setError(null);
-    if (!phoneNumber || phoneNumber.replace(/\D/g, "").length < 10) {
-      setError(
-        lang === "hi"
-          ? "कृपया 10 अंकों का सही मोबाइल नंबर दर्ज करें"
-          : "Please enter a valid 10-digit mobile number"
-      );
-      return;
-    }
-    setOtpLoading(true);
-    setTimeout(() => {
-      setOtpLoading(false);
-      setOtpSent(true);
-      toast.success(
-        lang === "hi"
-          ? "SMS भेजा गया! आपका OTP 4821 है"
-          : "SMS sent! Your test OTP is 4821"
-      );
-    }, 500);
   };
 
-  const handleVerifyOtp = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    if (!otpCode || otpCode.trim().length < 4) {
-      setError(
-        lang === "hi"
-          ? "कृपया 4 अंकों का OTP कोड दर्ज करें"
-          : "Please enter the 4-digit OTP code"
-      );
-      return;
-    }
-
-    setOtpLoading(true);
-    setTimeout(() => {
-      setOtpLoading(false);
-      const mockToken = `civicsolve_citizen_phone_${Date.now()}`;
-      login(mockToken, {
-        userId: 101,
-        name: lang === "hi" ? "रमेश पटेल" : "Ramesh Patel",
-        email: `citizen_${phoneNumber.slice(-4)}@mp.citizen`,
-        role: "CITIZEN",
-      });
-
-      toast.success(
-        lang === "hi" ? "सत्यापन सफल! स्वागत है" : "Verified! Welcome, Ramesh Patel"
-      );
-      onClose();
-      navigate({ to: "/dashboard/citizen" as any });
-    }, 450);
-  };
-
-  const handleQuickCitizenLogin = () => {
-    const mockToken = `civicsolve_citizen_quick_${Date.now()}`;
-    login(mockToken, {
-      userId: 101,
-      name: lang === "hi" ? "रमेश पटेल" : "Ramesh Patel",
-      email: "citizen@example.com",
-      role: "CITIZEN",
-    });
-    toast.success(
-      lang === "hi" ? "नागरिक के रूप में सीधे प्रवेश" : "Logged in as Citizen"
-    );
-    onClose();
-    navigate({ to: "/dashboard/citizen" as any });
-  };
-
-  const handleInstitutionalSubmit = async (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
@@ -186,17 +145,18 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
 
       const data = response.data;
       if (data.token) {
+        const userRole = (data.role as UserRole) || (matchedProfile ? matchedProfile.role : "CITIZEN");
         login(data.token, {
           userId: data.userId || 1,
           name: data.name || (matchedProfile ? matchedProfile.name : "Registered User"),
           email: data.email || cleanEmail,
-          role: (data.role as UserRole) || (matchedProfile ? matchedProfile.role : "CITIZEN"),
+          role: userRole,
           institutionId: data.institutionId ?? (matchedProfile ? matchedProfile.institutionId : null),
         });
 
         toast.success(`Welcome, ${data.name || cleanEmail}`);
         onClose();
-        navigate({ to: (matchedProfile?.dashboardRoute || "/dashboard/university") as any });
+        navigate({ to: dashboardFor(userRole) as any });
         return;
       }
     } catch {
@@ -209,18 +169,75 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
           role: matchedProfile.role,
           institutionId: matchedProfile.institutionId ?? null,
         });
-
         toast.success(`Authenticated as ${matchedProfile.name}`);
         onClose();
         navigate({ to: matchedProfile.dashboardRoute as any });
         return;
       }
-
       setError(
-        lang === "hi"
+        hi
           ? "ईमेल या पासवर्ड गलत है। कृपया पुनः प्रयास करें।"
           : "Invalid email or password. Please verify and try again."
       );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    const cleanName = name.trim();
+    const cleanEmail = email.trim();
+    if (!cleanName) {
+      setError(hi ? "कृपया अपना नाम दर्ज करें।" : "Please enter your full name.");
+      return;
+    }
+    if (password.length < 6) {
+      setError(
+        hi
+          ? "पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।"
+          : "Password must be at least 6 characters."
+      );
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await api.post("/auth/register", {
+        name: cleanName,
+        email: cleanEmail,
+        password,
+        role,
+      });
+
+      const data = response.data;
+      const userRole = (data.role as UserRole) || role;
+      login(data.token, {
+        userId: data.userId,
+        name: data.name || cleanName,
+        email: data.email || cleanEmail,
+        role: userRole,
+        institutionId: data.institutionId ?? null,
+      });
+
+      toast.success(
+        hi ? `खाता बन गया! स्वागत है, ${cleanName}` : `Account created. Welcome, ${cleanName}`
+      );
+      onClose();
+      navigate({ to: dashboardFor(userRole) as any });
+    } catch (err) {
+      const serverMessage = getServerMessage(err);
+      if (getStatus(err) === 400 && serverMessage) {
+        setError(serverMessage);
+      } else {
+        setError(
+          hi
+            ? "खाता नहीं बन सका। कृपया बाद में पुनः प्रयास करें।"
+            : "Could not create the account. Please try again in a moment."
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -235,15 +252,16 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
       role: profile.role,
       institutionId: profile.institutionId ?? null,
     });
-
-    toast.success(
-      lang === "hi"
-        ? `${profile.name} के रूप में प्रवेश हुआ`
-        : `Authenticated as ${profile.name}`
-    );
+    toast.success(hi ? `${profile.name} के रूप में प्रवेश हुआ` : `Authenticated as ${profile.name}`);
     onClose();
     navigate({ to: profile.dashboardRoute as any });
   };
+
+  const inputClass =
+    "w-full pl-10 pr-4 py-2.5 min-h-[44px] rounded-xl border border-[#DDD8CE] bg-white text-sm text-stone-950 focus:border-[#1B4332] outline-none";
+  const labelClass = "block text-xs sm:text-sm font-bold text-stone-900 mb-1";
+  const submitClass =
+    "w-full py-3 px-4 min-h-[44px] rounded-xl bg-[#1B4332] hover:bg-[#143326] disabled:opacity-60 text-white font-bold text-sm transition cursor-pointer flex items-center justify-center gap-2 shadow-sm";
 
   return (
     <div
@@ -265,10 +283,16 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
             </div>
             <div>
               <h2 id="login-title" className="text-lg font-editorial uppercase tracking-tight text-white leading-tight">
-                {lang === "hi" ? "CivicSolve में प्रवेश करें" : "Sign In to CivicSolve"}
+                {mode === "login"
+                  ? hi
+                    ? "CivicSolve में प्रवेश करें"
+                    : "Sign In to CivicSolve"
+                  : hi
+                    ? "नया खाता बनाएँ"
+                    : "Create your account"}
               </h2>
               <p className="text-[11px] text-[#F4A261] font-medium">
-                {lang === "hi"
+                {hi
                   ? "मध्य प्रदेश शासन · जन समाधान पोर्टल"
                   : "Government of Madhya Pradesh · Community Solution Exchange"}
               </p>
@@ -283,42 +307,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
           </button>
         </div>
 
-        {/* Tab Switcher */}
-        <div className="shrink-0 px-5 sm:px-6 pt-3 pb-2 border-b border-[#E5E1D8] bg-white">
-          <div className="grid grid-cols-2 p-1.5 bg-[#F3F1EC] rounded-2xl text-xs sm:text-sm font-bold gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("citizen_otp");
-                setError(null);
-              }}
-              className={`py-2.5 px-3 rounded-xl transition cursor-pointer flex items-center justify-center gap-2 min-h-[44px] ${
-                activeTab === "citizen_otp"
-                  ? "bg-[#1B4332] text-white shadow-xs"
-                  : "text-stone-600 hover:text-stone-950"
-              }`}
-            >
-              <Smartphone className="w-4 h-4" />
-              <span>{lang === "hi" ? "नागरिक (फ़ोन OTP)" : "Citizen (Phone OTP)"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("institutional");
-                setError(null);
-              }}
-              className={`py-2.5 px-3 rounded-xl transition cursor-pointer flex items-center justify-center gap-2 min-h-[44px] ${
-                activeTab === "institutional"
-                  ? "bg-[#1B4332] text-white shadow-xs"
-                  : "text-stone-600 hover:text-stone-950"
-              }`}
-            >
-              <GraduationCap className="w-4 h-4" />
-              <span>{lang === "hi" ? "कॉलेज / अधिकारी" : "College Lab / Officer"}</span>
-            </button>
-          </div>
-        </div>
-
         {/* Content Body */}
         <div className="overflow-y-auto flex-1 p-5 sm:p-6 space-y-4">
           {error && (
@@ -328,147 +316,27 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
             </div>
           )}
 
-          {activeTab === "citizen_otp" && (
+          {mode === "login" && (
             <div className="space-y-4">
-              <div className="p-3.5 rounded-2xl bg-white border border-[#E5E1D8] text-xs sm:text-sm text-stone-700 space-y-1">
-                <div className="font-bold text-[#1B4332] flex items-center gap-1.5">
-                  <UserCheck className="w-4 h-4 text-[#1B4332]" />
-                  <span>
-                    {lang === "hi" ? "नागरिकों व किसानों के लिए सरल प्रवेश" : "Simple Login for Citizens & Farmers"}
-                  </span>
-                </div>
-                <p className="text-stone-500 text-xs">
-                  {lang === "hi"
-                    ? "कोई पासवर्ड याद रखने की ज़रूरत नहीं। केवल अपना मोबाइल नंबर दर्ज करें।"
-                    : "No password required. Just enter your 10-digit mobile number."}
-                </p>
-              </div>
-
-              {!otpSent ? (
-                <form onSubmit={handleSendOtp} className="space-y-4">
-                  <div>
-                    <label className="block text-xs sm:text-sm font-bold text-stone-900 mb-1.5">
-                      {lang === "hi" ? "मोबाइल नंबर दर्ज करें" : "Enter Mobile Number"}
-                    </label>
-                    <div className="relative flex items-center">
-                      <span className="absolute left-3.5 font-bold text-sm text-stone-500">
-                        +91
-                      </span>
-                      <input
-                        type="tel"
-                        maxLength={10}
-                        value={phoneNumber}
-                        onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, ""))}
-                        placeholder="98260XXXXX"
-                        className="w-full pl-14 pr-4 py-3 min-h-[48px] rounded-xl border border-[#DDD8CE] bg-white text-base font-semibold text-stone-950 focus:border-[#1B4332] focus:ring-2 focus:ring-[#1B4332]/15 outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={otpLoading}
-                    className="w-full py-3.5 px-4 min-h-[48px] rounded-xl bg-[#1B4332] hover:bg-[#143326] text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
-                  >
-                    {otpLoading ? (
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                    ) : (
-                      <>
-                        <span>{lang === "hi" ? "OTP कोड भेजें" : "Send OTP"}</span>
-                        <ArrowRight className="w-4 h-4 text-[#F4A261]" />
-                      </>
-                    )}
-                  </button>
-                </form>
-              ) : (
-                <form onSubmit={handleVerifyOtp} className="space-y-4">
-                  <div className="p-3 rounded-xl bg-white border border-[#E5E1D8] text-xs text-stone-600 flex items-center justify-between">
-                    <div>
-                      <span>{lang === "hi" ? "नंबर:" : "Number:"} <b>+91 {phoneNumber}</b></span>
-                      <div className="text-[11px] text-[#1B4332] font-bold mt-0.5">
-                        {lang === "hi" ? "परीक्षण कोड: 4821" : "Test Code: 4821"}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setOtpSent(false)}
-                      className="text-[#1B4332] text-xs font-bold hover:underline cursor-pointer"
-                    >
-                      {lang === "hi" ? "बदलें" : "Change"}
-                    </button>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs sm:text-sm font-bold text-stone-900 mb-1.5">
-                      {lang === "hi" ? "प्राप्त 4-अंकीय OTP दर्ज करें" : "Enter 4-digit OTP Code"}
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={4}
-                      value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value)}
-                      placeholder="4821"
-                      className="w-full text-center tracking-[0.5em] py-3 min-h-[48px] rounded-xl border border-[#DDD8CE] bg-white text-2xl font-bold text-stone-950 focus:border-[#1B4332] outline-none font-mono"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={otpLoading}
-                    className="w-full py-3.5 px-4 min-h-[48px] rounded-xl bg-[#1B4332] hover:bg-[#143326] text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
-                  >
-                    {otpLoading ? (
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                    ) : (
-                      <>
-                        <CheckCircle2 className="w-5 h-5 text-[#F4A261]" />
-                        <span>{lang === "hi" ? "सत्यापित करें और प्रवेश करें" : "Verify & Sign In"}</span>
-                      </>
-                    )}
-                  </button>
-                </form>
-              )}
-
-              <div className="pt-3 border-t border-[#E5E1D8]">
-                <button
-                  type="button"
-                  onClick={handleQuickCitizenLogin}
-                  className="w-full py-3 px-3 min-h-[44px] rounded-xl bg-[#F4A261] hover:bg-[#f0934a] text-[#143326] text-xs sm:text-sm font-bold transition cursor-pointer flex items-center justify-center gap-2 shadow-2xs"
-                >
-                  <span>⚡</span>
-                  <span>
-                    {lang === "hi"
-                      ? "सीधे रमेश पटेल (नागरिक) के रूप में डेमो लॉगिन करें"
-                      : "Quick 1-Tap Demo Login as Citizen"}
-                  </span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {activeTab === "institutional" && (
-            <div className="space-y-4">
-              <form onSubmit={handleInstitutionalSubmit} className="space-y-3">
+              <form onSubmit={handleLoginSubmit} className="space-y-3">
                 <div>
-                  <label className="block text-xs sm:text-sm font-bold text-stone-900 mb-1">
-                    {lang === "hi" ? "विभागीय / संस्थान ईमेल" : "Department / College Email"}
-                  </label>
+                  <label className={labelClass}>{hi ? "ईमेल" : "Email"}</label>
                   <div className="relative flex items-center">
                     <Mail className="absolute left-3.5 w-4 h-4 text-stone-400" />
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="faculty@aitr.ac.in"
-                      className="w-full pl-10 pr-4 py-2.5 min-h-[44px] rounded-xl border border-[#DDD8CE] bg-white text-sm text-stone-950 focus:border-[#1B4332] outline-none"
+                      placeholder="you@example.com"
+                      autoComplete="email"
+                      required
+                      className={inputClass}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs sm:text-sm font-bold text-stone-900 mb-1">
-                    {lang === "hi" ? "पासवर्ड" : "Password"}
-                  </label>
+                  <label className={labelClass}>{hi ? "पासवर्ड" : "Password"}</label>
                   <div className="relative flex items-center">
                     <Lock className="absolute left-3.5 w-4 h-4 text-stone-400" />
                     <input
@@ -476,24 +344,33 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-10 pr-4 py-2.5 min-h-[44px] rounded-xl border border-[#DDD8CE] bg-white text-sm text-stone-950 focus:border-[#1B4332] outline-none"
+                      autoComplete="current-password"
+                      required
+                      className={inputClass}
                     />
                   </div>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-3 px-4 min-h-[44px] rounded-xl bg-[#1B4332] hover:bg-[#143326] text-white font-bold text-sm transition cursor-pointer flex items-center justify-center gap-2 shadow-sm"
-                >
-                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>{lang === "hi" ? "लॉग इन करें" : "Sign In"}</span>}
+                <button type="submit" disabled={loading} className={submitClass}>
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>{hi ? "लॉग इन करें" : "Sign In"}</span>}
                 </button>
               </form>
+
+              <p className="text-center text-xs sm:text-sm text-stone-600">
+                {hi ? "नए उपयोगकर्ता?" : "New to CivicSolve?"}{" "}
+                <button
+                  type="button"
+                  onClick={() => switchMode("register")}
+                  className="font-bold text-[#1B4332] hover:underline cursor-pointer"
+                >
+                  {hi ? "खाता बनाएँ" : "Create an account"}
+                </button>
+              </p>
 
               <div className="pt-2 border-t border-[#E5E1D8] space-y-2">
                 <div className="text-[11px] font-bold text-stone-500 uppercase tracking-wider flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#1B4332]" />
-                  <span>{lang === "hi" ? "सीधे पद अनुसार डेमो प्रवेश:" : "Direct Role Test Access:"}</span>
+                  <span>{hi ? "सीधे पद अनुसार डेमो प्रवेश:" : "Direct Role Test Access:"}</span>
                 </div>
                 <div className="grid grid-cols-1 gap-2">
                   {AUTHORIZED_ROLES.map((profile) => (
@@ -505,7 +382,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                     >
                       <div className="min-w-0">
                         <div className="font-bold text-stone-900 text-xs truncate">
-                          {lang === "hi" ? profile.designationHi : profile.designation}
+                          {hi ? profile.designationHi : profile.designation}
                         </div>
                         <div className="text-[11px] text-stone-500 font-medium truncate">
                           {profile.name}
@@ -516,6 +393,93 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                   ))}
                 </div>
               </div>
+            </div>
+          )}
+
+          {mode === "register" && (
+            <div className="space-y-4">
+              <form onSubmit={handleRegisterSubmit} className="space-y-3">
+                <div>
+                  <label className={labelClass}>{hi ? "पूरा नाम" : "Full Name"}</label>
+                  <div className="relative flex items-center">
+                    <UserIcon className="absolute left-3.5 w-4 h-4 text-stone-400" />
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder={hi ? "आपका नाम" : "Your name"}
+                      autoComplete="name"
+                      maxLength={150}
+                      required
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className={labelClass}>{hi ? "ईमेल" : "Email"}</label>
+                  <div className="relative flex items-center">
+                    <Mail className="absolute left-3.5 w-4 h-4 text-stone-400" />
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      autoComplete="email"
+                      maxLength={150}
+                      required
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className={labelClass}>{hi ? "पासवर्ड (कम से कम 6 अक्षर)" : "Password (min. 6 characters)"}</label>
+                  <div className="relative flex items-center">
+                    <Lock className="absolute left-3.5 w-4 h-4 text-stone-400" />
+                    <input
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      autoComplete="new-password"
+                      minLength={6}
+                      required
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className={labelClass}>{hi ? "मैं हूँ" : "I am a"}</label>
+                  <select
+                    value={role}
+                    onChange={(e) => setRole(e.target.value as UserRole)}
+                    className="w-full px-3 py-2.5 min-h-[44px] rounded-xl border border-[#DDD8CE] bg-white text-sm text-stone-950 focus:border-[#1B4332] outline-none cursor-pointer"
+                  >
+                    {REGISTER_ROLES.map((r) => (
+                      <option key={r.value} value={r.value}>
+                        {hi ? r.labelHi : r.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <button type="submit" disabled={loading} className={submitClass}>
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>{hi ? "खाता बनाएँ" : "Create Account"}</span>}
+                </button>
+              </form>
+
+              <p className="text-center text-xs sm:text-sm text-stone-600">
+                {hi ? "पहले से खाता है?" : "Already have an account?"}{" "}
+                <button
+                  type="button"
+                  onClick={() => switchMode("login")}
+                  className="font-bold text-[#1B4332] hover:underline cursor-pointer"
+                >
+                  {hi ? "लॉग इन करें" : "Sign in"}
+                </button>
+              </p>
             </div>
           )}
         </div>
