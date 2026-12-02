@@ -19,7 +19,8 @@ import { toast } from "sonner";
 import { useLanguage, CATEGORIES } from "../context/LanguageContext";
 import { DashboardNav } from "../components/DashboardNav";
 import { Footer } from "../components/Footer";
-import { CivicStore, Challenge } from "../lib/store";
+import type { Challenge } from "../lib/store";
+import { fetchChallenges } from "../lib/data";
 import {
   CIVIC_PHOTOS,
   EDITORIAL_CASE_STUDIES,
@@ -116,10 +117,12 @@ function IndexPage() {
   // Secondary Village Search
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Live preview issues from CivicStore
+  // Latest registered problems
   const [liveChallenges, setLiveChallenges] = useState<Challenge[]>([]);
   useEffect(() => {
-    setLiveChallenges(CivicStore.getChallenges().slice(0, 3));
+    fetchChallenges()
+      .then((items) => setLiveChallenges(items.slice(0, 3)))
+      .catch(() => setLiveChallenges([]));
   }, []);
 
   // Voice Dictation for AI Command Bar
@@ -128,15 +131,10 @@ function IndexPage() {
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      const sample =
-        lang === "hi"
-          ? "सांवेर वार्ड 4 के मुख्य हैंडपंप से पिछले एक सप्ताह से मटमैला और गंदा पानी आ रहा है"
-          : "Community handpump in Sanwer Ward 4 is yielding muddy arsenic-contaminated water";
-      setCommandText(sample);
       toast.info(
         lang === "hi"
-          ? "ब्राउज़र माइक अनुपलब्ध — उदाहरण समस्या भर दी गई है"
-          : "Voice demo phrase loaded into AI Command Bar"
+          ? "इस ब्राउज़र में आवाज़ से लिखना उपलब्ध नहीं है। कृपया टाइप करें।"
+          : "Voice input is not supported in this browser. Please type your problem."
       );
       return;
     }

@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../lib/api";
-import { CivicStore } from "../lib/store";
+import { submitChallenge, apiErrorMessage } from "../lib/data";
 import { useLanguage, CATEGORIES } from "../context/LanguageContext";
 import { DashboardNav } from "../components/DashboardNav";
 import { Footer } from "../components/Footer";
@@ -384,57 +384,22 @@ function SubmitWizardContent() {
       (lang === "hi" ? "ग्रामीण जन समस्या" : "Community Problem");
 
     try {
-      let createdId = Math.floor(Math.random() * 800) + 2620;
-
-      // Attempt backend submission cleanly; fall back to reactive store when offline
-      try {
-        const cleanDistrict = district.split(" ")[0] || "Indore";
-        const formData = new FormData();
-        formData.append("title", cleanTitle);
-        formData.append("description", description.trim());
-        formData.append("domain", selectedCategory);
-        formData.append("district", cleanDistrict);
-        formData.append("villageOrWard", villageName.trim() || "Gram Panchayat");
-        formData.append("lat", String(gpsLocation?.lat ?? 22.9734));
-        formData.append("lon", String(gpsLocation?.lon ?? 75.8321));
-        formData.append("reportedPopulation", String(affectedPeople));
-        photos.forEach((file) => formData.append("files", file));
-
-        const res = await api.post("/challenges", formData, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
-        if (res.data?.challengeId) {
-          createdId = res.data.challengeId;
-        }
-      } catch {
-        // Offline / demo mode persistence below
-      }
-
       const cleanDistrict = district.split(" ")[0] || "Indore";
-      CivicStore.addChallenge({
-        challengeId: createdId,
-        userId: user?.userId || 101,
-        title: cleanTitle,
-        description: description.trim(),
-        lat: gpsLocation?.lat || 22.9734,
-        lon: gpsLocation?.lon || 75.8322,
-        district: cleanDistrict,
-        villageOrWard: villageName.trim() || (lang === "hi" ? "ग्राम पंचायत क्षेत्र" : "Gram Panchayat"),
-        reportedPopulation: affectedPeople,
-        domain: selectedCategory,
-        subDomain:
-          selectedCategory === "OTHER" && otherTopic.trim()
-            ? otherTopic.trim()
-            : "AI Triaged Community Issue",
-        priorityScore: estimatedUrgency,
-        priorityExplanation:
-          lang === "hi"
-            ? "नागरिक द्वारा AI स्मार्ट फ़ॉर्म से दर्ज की गई समस्या"
-            : "Filed via Citizen AI Smart Reporting Wizard",
-        evidenceUrls:
-          photoPreviews.length > 0 ? photoPreviews : [getCategoryImage(selectedCategory)],
-      });
-
+      const created = await submitChallenge(
+        {
+          title: cleanTitle,
+          description: description.trim(),
+          domain: selectedCategory,
+          subDomain: selectedCategory === "OTHER" && otherTopic.trim() ? otherTopic.trim() : undefined,
+          district: cleanDistrict,
+          villageOrWard: villageName.trim() || undefined,
+          lat: gpsLocation?.lat ?? 22.9734,
+          lon: gpsLocation?.lon ?? 75.8321,
+          reportedPopulation: affectedPeople,
+        },
+        photos
+      );
+      const createdId = created.challengeId;
       setComplaintId(createdId);
       setIsSuccess(true);
       window.scrollTo({ top: 0, behavior: "smooth" });

@@ -9,7 +9,8 @@ import {
   ArrowRight,
   ShieldCheck,
 } from "lucide-react";
-import { CivicStore, Challenge } from "../../lib/store";
+import type { Challenge } from "../../lib/store";
+import { fetchChallenges, apiErrorMessage } from "../../lib/data";
 import { useLanguage, CATEGORIES } from "../../context/LanguageContext";
 import { DashboardNav } from "../../components/DashboardNav";
 import { Footer } from "../../components/Footer";
@@ -38,8 +39,24 @@ function ChallengesExplorerPage() {
   const [selectedDistrict, setSelectedDistrict] = useState("ALL");
   const [sortBy, setSortBy] = useState<"urgent" | "recent">("urgent");
 
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const loadChallenges = () => {
+    setLoading(true);
+    setLoadError(null);
+    fetchChallenges()
+      .then(setChallenges)
+      .catch((err) =>
+        setLoadError(
+          apiErrorMessage(err, lang === "hi" ? "समस्याएँ लोड नहीं हो सकीं।" : "Could not load problems.")
+        )
+      )
+      .finally(() => setLoading(false));
+  };
+
   useEffect(() => {
-    setChallenges(CivicStore.getChallenges());
+    loadChallenges();
     if (typeof window !== "undefined") {
       const q = new URLSearchParams(window.location.search).get("q");
       if (q) setSearch(q);
@@ -213,6 +230,39 @@ function ChallengesExplorerPage() {
               </button>
             )}
           </div>
+
+          {loading && (
+            <div className="py-16 text-center text-sm font-bold text-stone-600">
+              {lang === "hi" ? "समस्याएँ लोड हो रही हैं..." : "Loading problems..."}
+            </div>
+          )}
+
+          {!loading && loadError && (
+            <div className="max-w-md mx-auto rounded-2xl border border-rose-200 bg-rose-50 p-5 text-center space-y-3">
+              <p className="text-sm font-medium text-rose-800">{loadError}</p>
+              <button
+                type="button"
+                onClick={loadChallenges}
+                className="px-4 py-2 rounded-xl bg-[#1B4332] text-white text-xs font-bold cursor-pointer"
+              >
+                {lang === "hi" ? "पुनः प्रयास करें" : "Retry"}
+              </button>
+            </div>
+          )}
+
+          {!loading && !loadError && challenges.length === 0 && (
+            <div className="max-w-md mx-auto rounded-2xl border border-[#E5E1D8] bg-white p-8 text-center space-y-3">
+              <p className="text-sm font-bold text-stone-800">
+                {lang === "hi" ? "अभी कोई समस्या दर्ज नहीं हुई है।" : "No problems have been registered yet."}
+              </p>
+              <Link
+                to="/submit"
+                className="inline-flex px-4 py-2 rounded-xl bg-[#1B4332] text-white text-xs font-bold"
+              >
+                {lang === "hi" ? "पहली समस्या दर्ज करें" : "Register the first problem"}
+              </Link>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredChallenges.map((item) => {

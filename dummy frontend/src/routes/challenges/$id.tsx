@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+MISSING:       {/* Photo Lightbox */}
+      {/* Photo Lightbox */} import { createFileRoute, Link } from "@tanstack/react-router";
 import React, { useEffect, useState, useMemo, useRef } from "react";
 import {
   MapPin,
@@ -24,7 +25,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../lib/api";
-import { CivicStore, Challenge } from "../../lib/store";
+import type { Challenge } from "../../lib/store";
+import { fetchChallenge, fetchProjects, acceptChallenge, apiErrorMessage, type ApiProject } from "../../lib/data";
 import { useAuth } from "../../context/AuthContext";
 import { DashboardNav } from "../../components/DashboardNav";
 import { useLanguage } from "../../context/LanguageContext";
@@ -36,23 +38,11 @@ export const Route = createFileRoute("/challenges/$id")({
   component: ChallengeDetailPage,
 });
 
-interface DuplicateCandidate {
-  challengeId: number;
-  title: string;
-  similarity: number;
-  distanceKm: number;
-  status: string;
-  district: string;
-}
-
 interface UniversityRecommendation {
   institutionId: number;
   name: string;
   type: string;
   district: string;
-  matchScore: number;
-  distanceKm: number;
-  department: string;
   capabilities: string[];
 }
 
@@ -72,66 +62,17 @@ const TIMELINE_ORDER: Record<string, number> = {
   RESOLVED: 3,
 };
 
-const DEFAULT_RECOMMENDATIONS: UniversityRecommendation[] = [
-  {
-    institutionId: 1,
-    name: "Indian Institute of Technology (IIT) Indore",
-    type: "UNIVERSITY",
-    district: "Indore",
-    matchScore: 96,
-    distanceKm: 14.2,
-    department: "Center of Excellence in Water Quality & Environmental Science",
-    capabilities: [
-      "Atomic Absorption Spectrophotometer",
-      "Membrane Bio-Reactor Lab",
-      "Mobile Testing Van",
-    ],
-  },
-  {
-    institutionId: 2,
-    name: "SGSITS Indore",
-    type: "UNIVERSITY",
-    district: "Indore",
-    matchScore: 92,
-    distanceKm: 18.5,
-    department: "Department of Civil & Environmental Engineering",
-    capabilities: ["Filtration Testbed", "GIS Spatial Hydrology Lab"],
-  },
-  {
-    institutionId: 3,
-    name: "MANIT Bhopal (NIT)",
-    type: "UNIVERSITY",
-    district: "Bhopal",
-    matchScore: 87,
-    distanceKm: 172.0,
-    department: "Department of Chemical & Energy Engineering",
-    capabilities: ["Adsorption Column Testing", "Solar Micro-grid Pilot Lead"],
-  },
-];
-
-const DEFAULT_DUPLICATES: DuplicateCandidate[] = [
-  {
-    challengeId: 14,
-    title: "Borewell Water Turbidity and Yellowish Staining in Sanwer Ward 3",
-    similarity: 78,
-    distanceKm: 0.6,
-    status: "AI_ANALYZED",
-    district: "Indore",
-  },
-];
-
 export function ChallengeDetailPage({ overrideId }: { overrideId?: string } = {}) {
   const params = Route.useParams() as { id?: string };
   const id = overrideId || params?.id || "1";
-  const { user, isAuthenticated, login, openLoginModal } = useAuth();
+  const { user, isAuthenticated, openLoginModal } = useAuth();
   const { lang, getStatusMeta } = useLanguage();
 
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [recommendations, setRecommendations] = useState<UniversityRecommendation[]>(
-    DEFAULT_RECOMMENDATIONS
-  );
-  const [duplicates] = useState<DuplicateCandidate[]>(DEFAULT_DUPLICATES);
+  const [recommendations, setRecommendations] = useState<UniversityRecommendation[]>([]);
+  const [project, setProject] = useState<ApiProject | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [accepting, setAccepting] = useState<boolean>(false);
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
@@ -147,56 +88,28 @@ export function ChallengeDetailPage({ overrideId }: { overrideId?: string } = {}
     setLoading(true);
 
     async function loadData() {
-      const storeItem = CivicStore.getChallengeById(numericId);
       try {
-        const res = await api.get(`/challenges/${numericId}`);
-        if (isMounted && res.data) {
-          const item = res.data;
-          setChallenge({
-            challengeId: item.challengeId || numericId,
-            userId: item.userId || 1,
-            title: item.title || storeItem?.title || "Community Civic Issue",
-            description: item.description || storeItem?.description || "",
-            domain: item.domain || storeItem?.domain || "WATER",
-            subDomain: item.subDomain || storeItem?.subDomain || "Community Engineering",
-            priorityScore:
-              item.priorityScore != null
-                ? Number(item.priorityScore)
-                : storeItem?.priorityScore || 85,
-            priorityExplanation:
-              item.priorityExplanation || storeItem?.priorityExplanation || "",
-            status: item.status || storeItem?.status || "AI_ANALYZED",
-            lat: item.lat != null ? Number(item.lat) : storeItem?.lat || 22.9734,
-            lon: item.lon != null ? Number(item.lon) : storeItem?.lon || 75.8321,
-            district: item.district || storeItem?.district || "Indore",
-            villageOrWard: item.villageOrWard || storeItem?.villageOrWard || "Ward 4",
-            reportedPopulation:
-              item.reportedPopulation || storeItem?.reportedPopulation || 2500,
-            duplicateOfId: item.duplicateOfId || null,
-            createdAt: item.createdAt || storeItem?.createdAt || new Date().toISOString(),
-            evidenceUrls:
-              item.evidenceUrls && item.evidenceUrls.length > 0
-                ? item.evidenceUrls
-                : storeItem?.evidenceUrls || [],
-            matchedUniversity: item.matchedUniversity || storeItem?.matchedUniversity,
-          });
-          return;
-        }
-      } catch {
-        // Store fallback below
+        const [item, projects] = await Promise.all([
+          fetchChallenge(numericId),
+          fetchProjects().catch(() => [] as ApiProject[]),
+        ]);
+        if (!isMounted) return;
+        setChallenge(item);
+        setProject(projects.find((p) => p.challengeId === numericId) ?? null);
+        setLoadError(null);
+      } catch (err) {
+        if (!isMounted) return;
+        setChallenge(null);
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        setLoadError(
+          status === 404
+            ? null
+            : apiErrorMessage(err, lang === "hi" ? "समस्या लोड नहीं हो सकी।" : "Could not load this problem.")
+        );
       } finally {
         if (isMounted) setLoading(false);
       }
-
-      if (isMounted) {
-        if (storeItem) {
-          setChallenge({ ...storeItem, priorityScore: Number(storeItem.priorityScore) });
-        } else {
-          setChallenge(null);
-        }
-      }
     }
-
     loadData();
     return () => {
       isMounted = false;
@@ -208,17 +121,17 @@ export function ChallengeDetailPage({ overrideId }: { overrideId?: string } = {}
       try {
         const res = await api.get("/institutions");
         if (Array.isArray(res.data) && res.data.length > 0) {
-          const mapped: UniversityRecommendation[] = res.data.slice(0, 3).map((inst: any, idx: number) => ({
-            institutionId: inst.institutionId || idx + 1,
+          const mapped: UniversityRecommendation[] = res.data.slice(0, 3).map((inst: any) => ({
+            institutionId: inst.institutionId,
             name: inst.name,
             type: inst.type || "UNIVERSITY",
-            district: inst.district || "Indore",
-            matchScore: 95 - idx * 4,
-            distanceKm: 12 + idx * 8.5,
-            department: "Department of Environmental & Civil Engineering",
-            capabilities: inst.capabilities
-              ? inst.capabilities.map((c: any) => c.title || c.equipmentName || c).slice(0, 3)
-              : ["Research Testbed", "Field Survey Unit"],
+            district: inst.district || "",
+            capabilities: Array.isArray(inst.capabilities)
+              ? inst.capabilities
+                  .map((c: any) => c.expertise || c.domain || c.title || c.equipmentName || "")
+                  .filter(Boolean)
+                  .slice(0, 3)
+              : [],
           }));
           setRecommendations(mapped);
         }
@@ -301,7 +214,7 @@ export function ChallengeDetailPage({ overrideId }: { overrideId?: string } = {}
       user?.role === "UNIVERSITY" ||
       user?.role === "ADMIN");
 
-  const handleAcceptChallenge = async (institutionId?: number) => {
+  const handleAcceptChallenge = async () => {
     if (!challenge) return;
     if (!isUniversityAffiliated) {
       openLoginModal();
@@ -310,50 +223,22 @@ export function ChallengeDetailPage({ overrideId }: { overrideId?: string } = {}
 
     setAccepting(true);
     try {
-      await api
-        .post(`/projects/${challenge.challengeId}/accept`, {
-          institutionId: institutionId || user?.institutionId || 1,
-          facultyUserId: user?.userId || 2,
-        })
-        .catch(() => {});
-
-      CivicStore.claimChallenge(
-        challenge.challengeId,
-        "Indian Institute of Technology (IIT) Indore",
-        "Center of Excellence in Water Quality & Environmental Science"
+      const created = await acceptChallenge(challenge.challengeId);
+      setProject(created);
+      setChallenge((prev) => (prev ? { ...prev, status: "MATCHED" } : prev));
+      toast.success(
+        lang === "hi"
+          ? "समस्या स्वीकार की गई। कॉलेज लैब कार्यक्षेत्र में खोलें।"
+          : "Problem accepted. Open it in the College Lab workspace."
       );
-
-      setChallenge((prev) =>
-        prev
-          ? {
-              ...prev,
-              status: "MATCHED",
-              matchedUniversity: {
-                institutionId: 1,
-                name: "Indian Institute of Technology (IIT) Indore",
-                department: "Center of Excellence in Water Quality & Environmental Science",
-                matchScore: 95,
-              },
-            }
-          : prev
+    } catch (err) {
+      toast.error(
+        apiErrorMessage(err, lang === "hi" ? "समस्या स्वीकार नहीं हो सकी।" : "Could not accept this problem.")
       );
-      toast.success("🎉 Challenge accepted! Assigned to College Lab Workspace.");
     } finally {
       setAccepting(false);
     }
   };
-
-  const handleQuickFacultyLogin = () => {
-    login("mock_jwt_faculty_token_789", {
-      userId: 2,
-      name: "Dr. Amit Sharma",
-      email: "faculty@aitr.ac.in",
-      role: "FACULTY",
-      institutionId: 1,
-    });
-    toast.success("Signed in as Dr. Amit Sharma (Faculty Lead)");
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-[#F9F8F6] flex flex-col items-center justify-center p-6 text-center">
@@ -389,7 +274,7 @@ export function ChallengeDetailPage({ overrideId }: { overrideId?: string } = {}
   const bannerPhoto = getChallengeThumbnail(challenge);
   const currentTimelineIdx = TIMELINE_ORDER[challenge.status] ?? 1;
   const sm = getStatusMeta(challenge.status);
-  const priorityScore = challenge.priorityScore || 85;
+  const priorityScore = challenge.priorityScore || 0;
 
   return (
     <div className="min-h-screen bg-[#F9F8F6] text-stone-900 font-sans antialiased flex flex-col justify-between">
@@ -667,62 +552,68 @@ export function ChallengeDetailPage({ overrideId }: { overrideId?: string } = {}
                   <GraduationCap className="w-5 h-5 text-[#F4A261]" />
                 </div>
 
-                {challenge.matchedUniversity ? (
+                {project ? (
                   <div className="space-y-3">
                     <h3 className="font-editorial text-2xl leading-tight">
-                      {challenge.matchedUniversity.name}
+                      {project.institutionName && !project.institutionName.startsWith("Institution #")
+                        ? project.institutionName
+                        : lang === "hi"
+                        ? "कॉलेज लैब ने स्वीकार किया"
+                        : "Accepted by a College Lab"}
                     </h3>
-                    <p className="text-xs text-stone-200">{challenge.matchedUniversity.department}</p>
-                    <div className="p-3 rounded-xl bg-white/10 border border-white/15 text-xs space-y-1">
-                      <div className="text-[#F4A261] font-bold">
-                        AI Lab Fit: {challenge.matchedUniversity.matchScore}% Match
-                      </div>
-                      <div className="text-stone-200">
-                        Lead Faculty & Student Field Team deployed for technical prototype & site audit.
-                      </div>
-                    </div>
+                    <p className="text-xs text-stone-200">
+                      {lang === "hi" ? "चरण" : "Stage"}: {project.stage.replace("_", " ")}
+                      {project.teamMembers.find((m) => m.roleInProject === "FACULTY_LEAD")
+                        ? ` · ${lang === "hi" ? "प्रमुख" : "Lead"}: ${
+                            project.teamMembers.find((m) => m.roleInProject === "FACULTY_LEAD")?.name
+                          }`
+                        : ""}
+                    </p>
                     <Link
                       to="/dashboard/university"
+                      search={{ tab: "solutions" } as any}
                       className="w-full py-2.5 px-4 rounded-xl bg-[#F4A261] hover:bg-[#ef9248] text-[#143326] font-bold text-xs flex items-center justify-center gap-2 transition"
                     >
-                      <span>Open College Lab Workspace →</span>
+                      <span>{lang === "hi" ? "कॉलेज लैब कार्यक्षेत्र खोलें →" : "Open College Lab Workspace →"}</span>
                     </Link>
                   </div>
                 ) : (
                   <div className="space-y-3">
                     <h3 className="font-editorial text-2xl leading-tight">
-                      {recommendations[0]?.name || "Indian Institute of Technology (IIT) Indore"}
+                      {lang === "hi" ? "कॉलेज लैब का इंतज़ार" : "Waiting for a College Lab"}
                     </h3>
                     <p className="text-xs text-stone-200">
-                      Recommended top match ({recommendations[0]?.matchScore ?? 95}% capability alignment ·{" "}
-                      {recommendations[0]?.distanceKm ?? 14.2} km from site).
+                      {lang === "hi"
+                        ? "कोई भी पंजीकृत फैकल्टी इस समस्या को स्वीकार कर सकता है।"
+                        : "Any registered faculty member can accept this problem."}
                     </p>
-                    <button
-                      onClick={() => handleAcceptChallenge()}
-                      disabled={accepting}
-                      className="w-full py-3 px-4 rounded-xl bg-[#F4A261] hover:bg-[#ef9248] text-[#143326] font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
-                    >
-                      {accepting ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <>
-                          <Building2 className="w-4 h-4" />
-                          <span>Accept & Propose Engineering Solution →</span>
-                        </>
-                      )}
-                    </button>
-                    {!isUniversityAffiliated && (
+                    {challenge.status !== "REJECTED" && challenge.status !== "MERGED" && challenge.status !== "RESOLVED" && (
                       <button
-                        onClick={handleQuickFacultyLogin}
-                        className="w-full text-center text-[11px] text-[#F4A261] hover:underline font-semibold cursor-pointer"
+                        onClick={() => handleAcceptChallenge()}
+                        disabled={accepting}
+                        className="w-full py-3 px-4 rounded-xl bg-[#F4A261] hover:bg-[#ef9248] text-[#143326] font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
                       >
-                        Quick Sign In as Dr. Amit Sharma (Faculty Lead)
+                        {accepting ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <>
+                            <Building2 className="w-4 h-4" />
+                            <span>
+                              {isUniversityAffiliated
+                                ? lang === "hi"
+                                  ? "स्वीकार करें और समाधान प्रस्तावित करें →"
+                                  : "Accept & Propose Engineering Solution →"
+                                : lang === "hi"
+                                ? "फैकल्टी लॉगिन करके स्वीकार करें"
+                                : "Sign in as faculty to accept"}
+                            </span>
+                          </>
+                        )}
                       </button>
                     )}
                   </div>
                 )}
               </div>
-
               {/* AI Technical Summary Card */}
               <div className="bg-white rounded-2xl border border-[#E5E1D8] p-6 shadow-sm space-y-5">
                 <div className="flex items-center justify-between pb-3 border-b border-[#E5E1D8]">
@@ -766,25 +657,6 @@ export function ChallengeDetailPage({ overrideId }: { overrideId?: string } = {}
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E5E1D8] text-[11px]">
-                    <div className="flex justify-between">
-                      <span className="text-stone-500">Severity (35%)</span>
-                      <span className="font-mono font-bold">0.88</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-stone-500">Pop Factor (25%)</span>
-                      <span className="font-mono font-bold">{priorityBreakdown.popFactor}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-stone-500">Recurrence (20%)</span>
-                      <span className="font-mono font-bold">0.90</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-stone-500">Hazard (20%)</span>
-                      <span className="font-mono font-bold">0.95</span>
-                    </div>
-                  </div>
-
                   {challenge.priorityExplanation && (
                     <p className="text-xs text-stone-700 border-l-2 border-[#F4A261] pl-3 leading-relaxed">
                       "{challenge.priorityExplanation}"
@@ -792,72 +664,39 @@ export function ChallengeDetailPage({ overrideId }: { overrideId?: string } = {}
                   )}
                 </div>
 
-                {/* Duplicate Check */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs font-bold text-stone-800">
-                    <span className="inline-flex items-center gap-1.5">
-                      <ShieldAlert className="w-4 h-4 text-[#D97706]" />
-                      Duplicate Clustering (5 km)
+                {recommendations.length > 0 && (
+                  <div className="space-y-2.5 pt-2 border-t border-[#E5E1D8]">
+                    <span className="text-xs font-bold text-stone-800 block">
+                      {lang === "hi" ? "पंजीकृत कॉलेज लैब" : "Registered College Labs"}
                     </span>
-                    <span className="font-mono text-[10px] text-stone-500">PostGIS Check</span>
-                  </div>
-                  {duplicates.map((dup) => (
-                    <div
-                      key={dup.challengeId}
-                      className="p-3 rounded-xl bg-[#F9F8F6] border border-[#E5E1D8] flex items-center justify-between text-xs"
-                    >
-                      <div className="min-w-0 pr-2">
-                        <p className="font-semibold text-stone-900 truncate">{dup.title}</p>
-                        <p className="text-[10px] text-stone-500 font-mono">
-                          {dup.distanceKm} km away · {dup.district}
-                        </p>
-                      </div>
-                      <span className="px-2 py-0.5 rounded bg-[#F4A261]/25 text-[#9A3412] font-mono font-bold text-[10px] shrink-0">
-                        {dup.similarity}% match
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Recommended Colleges */}
-                <div className="space-y-2.5 pt-2 border-t border-[#E5E1D8]">
-                  <span className="text-xs font-bold text-stone-800 block">
-                    Eligible MP Engineering College Labs
-                  </span>
-                  {recommendations.map((uni) => (
-                    <div
-                      key={uni.institutionId}
-                      className="p-3.5 rounded-xl bg-[#F9F8F6] border border-[#E5E1D8] space-y-1.5"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h4 className="text-xs font-bold text-stone-950">{uni.name}</h4>
-                          <p className="text-[11px] text-stone-500">{uni.department}</p>
+                    {recommendations.map((uni) => (
+                      <div
+                        key={uni.institutionId}
+                        className="p-3.5 rounded-xl bg-[#F9F8F6] border border-[#E5E1D8] space-y-1.5"
+                      >
+                        <h4 className="text-xs font-bold text-stone-950">{uni.name}</h4>
+                        <p className="text-[11px] text-stone-500">{uni.district}</p>
+                        <div className="flex flex-wrap gap-1 pt-1">
+                          {uni.capabilities.map((cap, cIdx) => (
+                            <span
+                              key={cIdx}
+                              className="px-2 py-0.5 bg-white rounded border border-[#E5E1D8] text-[10px] text-stone-600 font-mono"
+                            >
+                              {cap}
+                            </span>
+                          ))}
                         </div>
-                        <span className="px-2 py-0.5 rounded bg-[#1B4332] text-[#F4A261] text-[10px] font-mono font-bold shrink-0">
-                          {uni.matchScore}% Fit
-                        </span>
                       </div>
-                      <div className="flex flex-wrap gap-1 pt-1">
-                        {uni.capabilities.map((cap, cIdx) => (
-                          <span
-                            key={cIdx}
-                            className="px-2 py-0.5 bg-white rounded border border-[#E5E1D8] text-[10px] text-stone-600 font-mono"
-                          >
-                            {cap}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Photo Lightbox */}
+      {/* Photo Lightbox */}      {/* Photo Lightbox */}
       {selectedPhoto && (
         <div
           onClick={() => setSelectedPhoto(null)}

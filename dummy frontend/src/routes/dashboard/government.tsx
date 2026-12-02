@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import React, { useEffect, useState, useRef } from "react";
-import { Landmark, Download, MapPin, Layers } from "lucide-react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
+import { Landmark, Download, MapPin, Layers, AlertTriangle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../../lib/api";
+import { apiErrorMessage } from "../../lib/data";
 import { DashboardNav } from "../../components/DashboardNav";
 import { useAuth } from "../../context/AuthContext";
 import { Footer } from "../../components/Footer";
@@ -34,63 +35,41 @@ interface DomainBreakdownItem {
   percentage: number;
 }
 
-const SEED_SUMMARY: SummaryData = {
-  totalChallenges: 142,
-  activeProjects: 38,
-  deployedSolutions: 19,
-  districts: 14,
-  timestamp: new Date().toISOString(),
-};
-
-const SEED_DISTRICTS: DistrictHeatmapItem[] = [
-  { district: "Indore", challengeCount: 42, avgPriorityScore: 84.2, centerLat: 22.7196, centerLon: 75.8577 },
-  { district: "Bhopal", challengeCount: 31, avgPriorityScore: 78.6, centerLat: 23.2599, centerLon: 77.4126 },
-  { district: "Ujjain", challengeCount: 19, avgPriorityScore: 72.1, centerLat: 23.1765, centerLon: 75.7885 },
-  { district: "Dhar", challengeCount: 15, avgPriorityScore: 81.3, centerLat: 22.5986, centerLon: 75.2952 },
-  { district: "Jabalpur", challengeCount: 14, avgPriorityScore: 69.4, centerLat: 23.1815, centerLon: 79.9864 },
-  { district: "Gwalior", challengeCount: 12, avgPriorityScore: 75.0, centerLat: 26.2183, centerLon: 78.1828 },
-  { district: "Khargone", challengeCount: 9, avgPriorityScore: 82.8, centerLat: 21.8236, centerLon: 75.6128 },
-];
-
-const SEED_DOMAINS: DomainBreakdownItem[] = [
-  { domain: "WATER_SANITATION", count: 52, percentage: 36.6 },
-  { domain: "ROAD_INFRASTRUCTURE", count: 38, percentage: 26.8 },
-  { domain: "PUBLIC_HEALTH", count: 22, percentage: 15.5 },
-  { domain: "AGRICULTURE", count: 18, percentage: 12.7 },
-  { domain: "POWER", count: 12, percentage: 8.4 },
-];
-
 function GovernmentDashboardPage() {
   const { user } = useAuth();
   const role = user?.role || "ADMIN";
-  const [summary, setSummary] = useState<SummaryData>(SEED_SUMMARY);
-  const [districts, setDistricts] = useState<DistrictHeatmapItem[]>(SEED_DISTRICTS);
-  const [domains, setDomains] = useState<DomainBreakdownItem[]>(SEED_DOMAINS);
+  const [summary, setSummary] = useState<SummaryData | null>(null);
+  const [districts, setDistricts] = useState<DistrictHeatmapItem[]>([]);
+  const [domains, setDomains] = useState<DomainBreakdownItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [selectedDistrict, setSelectedDistrict] = useState<DistrictHeatmapItem | null>(null);
-
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
 
-  useEffect(() => {
-    let isMounted = true;
-    async function fetchAnalytics() {
+  const fetchAnalytics = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
       const [sumRes, distRes, domRes] = await Promise.all([
-        api.get("/analytics/summary").catch(() => ({ data: SEED_SUMMARY })),
-        api.get("/analytics/district-distribution").catch(() => ({ data: SEED_DISTRICTS })),
-        api.get("/analytics/domain-breakdown").catch(() => ({ data: SEED_DOMAINS })),
+        api.get("/analytics/summary"),
+        api.get("/analytics/district-distribution"),
+        api.get("/analytics/domain-breakdown"),
       ]);
-      if (isMounted) {
-        if (sumRes.data) setSummary(sumRes.data);
-        if (Array.isArray(distRes.data) && distRes.data.length > 0) setDistricts(distRes.data);
-        if (Array.isArray(domRes.data) && domRes.data.length > 0) setDomains(domRes.data);
-      }
+      setSummary(sumRes.data && typeof sumRes.data === "object" ? (sumRes.data as SummaryData) : null);
+      setDistricts(Array.isArray(distRes.data) ? (distRes.data as DistrictHeatmapItem[]) : []);
+      setDomains(Array.isArray(domRes.data) ? (domRes.data as DomainBreakdownItem[]) : []);
+      setSelectedDistrict(null);
+    } catch (err) {
+      setError(apiErrorMessage(err, "Could not load analytics from the server."));
+    } finally {
+      setLoading(false);
     }
-    fetchAnalytics();
-    return () => {
-      isMounted = false;
-    };
   }, []);
 
+  useEffect(() => {
+    void fetchAnalytics();
+  }, [fetchAnalytics]);
   useEffect(() => {
     if (!mapContainerRef.current) return;
     let isSubscribed = true;
@@ -228,20 +207,34 @@ function GovernmentDashboardPage() {
             </div>
           ) : (
             <>
-              {/* KPI Counters */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {error && (
+                <div className="rounded-2xl border border-red-200 bg-red-50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3 text-red-800 text-sm">
+                    <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void fetchAnalytics()}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#1B4332] text-white text-xs font-bold cursor-pointer"
+                  >
+                    <RefreshCw className="h-4 w-4" />
+                    <span>Retry</span>
+                  </button>
+                </div>
+              )}
+              {/* KPI Counters */}              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
-                  { label: "Total Challenges Reported", val: summary.totalChallenges, sub: "+14% this month" },
-                  { label: "Active College Projects", val: summary.activeProjects, sub: "Across 45 colleges" },
-                  { label: "Deployed Solutions", val: summary.deployedSolutions, sub: "Field verified" },
-                  { label: "Districts Covered", val: summary.districts, sub: "of 55 in MP" },
+                  { label: "Total Challenges Reported", val: summary?.totalChallenges },
+                  { label: "Active College Projects", val: summary?.activeProjects },
+                  { label: "Deployed Solutions", val: summary?.deployedSolutions },
+                  { label: "Districts Covered", val: summary?.districts },
                 ].map((kpi, idx) => (
                   <div key={idx} className="p-5 bg-white rounded-2xl border border-[#E5E1D8] shadow-sm space-y-1">
                     <span className="text-xs font-bold uppercase tracking-wider text-stone-500 block">
                       {kpi.label}
                     </span>
-                    <div className="font-editorial text-4xl text-[#1B4332]">{kpi.val}</div>
-                    <p className="text-xs font-semibold text-[#D97706]">{kpi.sub}</p>
+                    <div className="font-editorial text-4xl text-[#1B4332]">{loading ? "…" : (kpi.val ?? 0)}</div>
                   </div>
                 ))}
               </div>
@@ -263,6 +256,9 @@ function GovernmentDashboardPage() {
                   ref={mapContainerRef}
                   className="w-full h-[380px] rounded-xl overflow-hidden border border-[#E5E1D8] z-0"
                 />
+                {!loading && !error && districts.length === 0 && (
+                  <p className="text-xs text-stone-500">No district data available yet.</p>
+                )}
                 {selectedDistrict && (
                   <div className="p-3.5 bg-[#F9F8F6] rounded-xl border border-[#E5E1D8] flex items-center justify-between text-xs">
                     <div>
@@ -282,6 +278,9 @@ function GovernmentDashboardPage() {
                   Categorical Domain Breakdown
                 </h3>
                 <div className="space-y-3.5">
+                  {!loading && !error && domains.length === 0 && (
+                    <p className="text-xs text-stone-500">No challenges reported yet, so there is no domain breakdown.</p>
+                  )}
                   {domains.map((dom) => (
                     <div key={dom.domain} className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs">

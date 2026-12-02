@@ -1,19 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import {
   ShieldCheck,
   CheckCircle2,
   ExternalLink,
   Search,
   Download,
-  Award,
+  AlertTriangle,
+  RefreshCw,
+  Loader2,
 } from "lucide-react";
-import { CivicStore, ImpactLedgerEntry } from "../lib/store";
 import { toast } from "sonner";
+import { api } from "../lib/api";
+import { apiErrorMessage } from "../lib/data";
 import { DashboardNav } from "../components/DashboardNav";
 import { useLanguage } from "../context/LanguageContext";
 import { Footer } from "../components/Footer";
-import { EDITORIAL_CASE_STUDIES, handleImageError } from "../lib/media";
 
 export const Route = createFileRoute("/impact")({
   head: () => ({
@@ -29,42 +31,142 @@ export const Route = createFileRoute("/impact")({
   component: ImpactLedgerPage,
 });
 
+interface LedgerMetric {
+  metricId: number;
+  projectId: number;
+  metricName: string;
+  beforeValue: number | null;
+  afterValue: number | null;
+  unit: string | null;
+  percentageChange: number | null;
+  verifiedAt: string | null;
+}
+
+interface LedgerProject {
+  projectId: number;
+  challengeId: number;
+  challengeTitle: string;
+  domain: string | null;
+  district: string | null;
+  institutionId: number | null;
+  institutionName: string | null;
+  stage: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  metrics: LedgerMetric[];
+}
+
+function fmtNum(n: number | null | undefined): string {
+  if (n === null || n === undefined || Number.isNaN(Number(n))) return "—";
+  return Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+}
+
+function fmtPct(n: number | null | undefined): string | null {
+  if (n === null || n === undefined || Number.isNaN(Number(n))) return null;
+  const v = Number(n);
+  return `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
+}
+
+function fmtDate(d: string | null | undefined): string {
+  if (!d) return "—";
+  const dt = new Date(d);
+  return Number.isNaN(dt.getTime()) ? d : dt.toISOString().slice(0, 10);
+}
+
 function ImpactLedgerPage() {
   const { lang } = useLanguage();
-  const [entries] = useState<ImpactLedgerEntry[]>(CivicStore.getImpactLedger());
+  const [entries, setEntries] = useState<LedgerProject[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [selectedDistrict, setSelectedDistrict] = useState("ALL");
 
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api.get("/impact/ledger");
+      const raw: unknown = res.data;
+      const list: LedgerProject[] = Array.isArray(raw)
+        ? (raw as LedgerProject[]).map((p) => ({ ...p, metrics: Array.isArray(p.metrics) ? p.metrics : [] }))
+        : [];
+      setEntries(list);
+    } catch (err) {
+      setError(
+        apiErrorMessage(
+          err,
+          lang === "hi" ? "प्रभाव लेजर लोड नहीं हो सका।" : "Could not load the impact ledger."
+        )
+      );
+    } finally {
+      setLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
   const districts = useMemo(() => {
-    const list = Array.from(new Set(entries.map((e) => e.district))).filter(Boolean);
-    return ["ALL", ...list.sort()];
+    const list = Array.from(
+      new Set(entries.map((e) => e.district).filter((d): d is string => Boolean(d)))
+    );
+    return list.sort();
   }, [entries]);
 
   const filteredEntries = useMemo(() => {
+    const query = search.toLowerCase().trim();
     return entries.filter((e) => {
       const matchesDistrict = selectedDistrict === "ALL" || e.district === selectedDistrict;
-      const query = search.toLowerCase().trim();
       const matchesQuery =
         query === "" ||
-        e.title.toLowerCase().includes(query) ||
-        e.partnerUniversity.toLowerCase().includes(query) ||
-        e.verifiedBy.toLowerCase().includes(query) ||
-        e.district.toLowerCase().includes(query);
+        (e.challengeTitle ?? "").toLowerCase().includes(query) ||
+        (e.institutionName ?? "").toLowerCase().includes(query) ||
+        (e.district ?? "").toLowerCase().includes(query) ||
+        (e.domain ?? "").toLowerCase().includes(query);
       return matchesDistrict && matchesQuery;
     });
   }, [entries, selectedDistrict, search]);
 
-  const totalBeneficiaries = useMemo(() => {
-    return entries.reduce((acc, curr) => acc + (curr.beneficiaries || 0), 0);
+  const avgImprovement = useMemo(() => {
+    const vals = entries
+      .flatMap((e) => e.metrics)
+      .map((m) => m.percentageChange)
+      .filter((v): v is number => typeof v === "number" && !Number.isNaN(v));
+    if (vals.length === 0) return null;
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
   }, [entries]);
 
   const handleExportCSV = () => {
-    const headers = "ID,ChallengeID,Title,District,Domain,University,Baseline,Outcome,Beneficiaries,VerifiedBy,Date\n";
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const headers =
+      "ProjectID,ChallengeID,Title,District,Domain,Institution,Stage,StartDate,EndDate,Metric,Before,After,Unit,PercentChange,VerifiedAt\n";
     const rows = entries
-      .map(
-        (e) =>
-          `"${e.id}","${e.challengeId}","${e.title}","${e.district}","${e.domain}","${e.partnerUniversity}","${e.baselineMetric}","${e.outcomeMetric}","${e.beneficiaries}","${e.verifiedBy}","${e.verificationDate}"`
-      )
+      .flatMap((e) => {
+        const base = [
+          e.projectId,
+          e.challengeId,
+          e.challengeTitle,
+          e.district,
+          e.domain,
+          e.institutionName,
+          e.stage,
+          e.startDate,
+          e.endDate,
+        ];
+        if (e.metrics.length === 0) return [[...base, "", "", "", "", "", ""]];
+        return e.metrics.map((m) => [
+          ...base,
+          m.metricName,
+          m.beforeValue,
+          m.afterValue,
+          m.unit,
+          m.percentageChange,
+          m.verifiedAt,
+        ]);
+      })
+      .map((cols) => cols.map(esc).join(","))
       .join("\n");
     const blob = new Blob([headers + rows], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -72,8 +174,15 @@ function ImpactLedgerPage() {
     link.href = url;
     link.download = `CivicSolve_Impact_Ledger_${new Date().toISOString().split("T")[0]}.csv`;
     link.click();
+    URL.revokeObjectURL(url);
     toast.success("Impact ledger exported as CSV");
   };
+
+  const emptyTitle = lang === "hi" ? "अभी तक कोई सत्यापित प्रभाव नहीं" : "No verified impact yet";
+  const emptyBody =
+    lang === "hi"
+      ? "जैसे ही कोई परियोजना पूरी होकर सत्यापित होगी, वह यहाँ दिखाई देगी।"
+      : "Completed and verified projects will appear here.";
 
   return (
     <div className="min-h-screen bg-[#F9F8F6] text-stone-900 font-sans antialiased flex flex-col">
@@ -94,31 +203,31 @@ function ImpactLedgerPage() {
                 </h1>
                 <p className="text-sm sm:text-base text-stone-200 leading-relaxed">
                   {lang === "hi"
-                    ? "कॉलेज इंजीनियरिंग टीमों द्वारा पूरे किए गए ज़मीनी समाधान। प्रत्येक कार्य का गाँव में भौतिक परीक्षण व अधिकारियों द्वारा सत्यापन किया गया है।"
-                    : "Publicly audited rural engineering outcomes deployed by Madhya Pradesh colleges and certified by District Engineers."}
+                    ? "कॉलेज इंजीनियरिंग टीमों द्वारा पूरे किए गए ज़मीनी समाधान। प्रत्येक कार्य के मापे गए परिणाम यहाँ दर्ज हैं।"
+                    : "Publicly audited engineering outcomes deployed by Madhya Pradesh colleges, with measured before and after values."}
                 </p>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div className="rounded-2xl border border-white/15 bg-white/10 p-4 text-left">
                   <div className="text-[11px] uppercase tracking-wider text-stone-300 font-bold">
-                    {lang === "hi" ? "सत्यापित कार्य" : "Interventions"}
+                    {lang === "hi" ? "परियोजनाएँ" : "Projects"}
                   </div>
-                  <div className="font-editorial text-3xl text-[#F4A261] mt-1">{entries.length}</div>
+                  <div className="font-editorial text-3xl text-[#F4A261] mt-1">{loading ? "…" : entries.length}</div>
                 </div>
                 <div className="rounded-2xl border border-white/15 bg-white/10 p-4 text-left">
                   <div className="text-[11px] uppercase tracking-wider text-stone-300 font-bold">
-                    {lang === "hi" ? "लाभान्वित" : "Beneficiaries"}
+                    {lang === "hi" ? "ज़िले" : "Districts"}
                   </div>
-                  <div className="font-editorial text-3xl text-white mt-1">
-                    {totalBeneficiaries.toLocaleString("en-IN")}
-                  </div>
+                  <div className="font-editorial text-3xl text-white mt-1">{loading ? "…" : districts.length}</div>
                 </div>
                 <div className="rounded-2xl border border-white/15 bg-white/10 p-4 text-left">
                   <div className="text-[11px] uppercase tracking-wider text-stone-300 font-bold">
-                    {lang === "hi" ? "सत्यापन" : "Field Audit"}
+                    {lang === "hi" ? "औसत सुधार" : "Avg Improvement"}
                   </div>
-                  <div className="font-editorial text-3xl text-emerald-300 mt-1">100%</div>
+                  <div className="font-editorial text-3xl text-emerald-300 mt-1">
+                    {loading ? "…" : avgImprovement === null ? "—" : (fmtPct(avgImprovement) ?? "—")}
+                  </div>
                 </div>
               </div>
             </div>
@@ -133,8 +242,8 @@ function ImpactLedgerPage() {
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={
                     lang === "hi"
-                      ? "शीर्षक, कॉलेज, ज़िला या अधिकारी खोजें..."
-                      : "Search ledger by title, university, district, or officer..."
+                      ? "शीर्षक, संस्थान, ज़िला या क्षेत्र खोजें..."
+                      : "Search ledger by title, institution, district, or domain..."
                   }
                   className="w-full rounded-xl border border-[#DDD8CE] bg-[#F9F8F6] pl-10 pr-4 py-2.5 text-sm outline-none focus:border-[#1B4332]"
                 />
@@ -145,20 +254,19 @@ function ImpactLedgerPage() {
                 onChange={(e) => setSelectedDistrict(e.target.value)}
                 className="rounded-xl border border-[#DDD8CE] bg-[#F9F8F6] px-3.5 py-2.5 text-sm font-semibold cursor-pointer outline-none"
               >
-                <option value="ALL">All Districts</option>
-                {districts
-                  .filter((d) => d !== "ALL")
-                  .map((d) => (
-                    <option key={d} value={d}>
-                      {d} District
-                    </option>
-                  ))}
+                <option value="ALL">{lang === "hi" ? "सभी ज़िले" : "All Districts"}</option>
+                {districts.map((d) => (
+                  <option key={d} value={d}>
+                    {d} District
+                  </option>
+                ))}
               </select>
 
               <button
                 type="button"
                 onClick={handleExportCSV}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1B4332] hover:bg-[#143326] text-white text-xs font-bold transition cursor-pointer shrink-0"
+                disabled={entries.length === 0}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1B4332] hover:bg-[#143326] text-white text-xs font-bold transition cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Download className="h-4 w-4 text-[#F4A261]" />
                 <span>Export CSV</span>
@@ -167,162 +275,159 @@ function ImpactLedgerPage() {
           </div>
         </section>
 
-        {/* Plan India-style Editorial Highlights */}
-        <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 pt-10 space-y-6">
-          <div className="flex items-center gap-2">
-            <Award className="w-5 h-5 text-[#D97706]" />
-            <h2 className="font-editorial text-2xl uppercase text-[#1B4332]">
-              {lang === "hi" ? "प्रमुख प्रमाणित सफलता गाथाएँ" : "Featured Audited Case Studies"}
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {EDITORIAL_CASE_STUDIES.map((story) => (
-              <article
-                key={story.id}
-                className="group relative h-80 rounded-2xl overflow-hidden shadow-md border border-[#E5E1D8]"
-              >
-                <img
-                  src={story.afterImage}
-                  alt={story.titleEn}
-                  onError={(e) => handleImageError(e, story.tagEn)}
-                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="editorial-photo-overlay absolute inset-0" />
-                <div className="relative z-10 h-full p-5 flex flex-col justify-between text-white">
-                  <span className="self-start px-2.5 py-1 rounded bg-[#F4A261] text-[#143326] text-[10px] font-bold uppercase tracking-wider">
-                    {lang === "hi" ? story.tagHi : story.tagEn}
-                  </span>
-                  <div className="space-y-2">
-                    <h3 className="font-editorial text-xl leading-tight">
-                      {lang === "hi" ? story.titleHi : story.titleEn}
-                    </h3>
-                    <div className="flex items-center justify-between text-xs pt-1">
-                      <span className="text-emerald-200 font-semibold">{story.studentTeam}</span>
-                      <Link
-                        to="/challenges/$id"
-                        params={{ id: String(story.challengeId) }}
-                        className="px-2.5 py-1 rounded bg-white text-[#143326] font-bold text-[11px]"
-                      >
-                        Read →
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
         {/* Detailed Quantitative Ledger Cards */}
         <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-10 pb-20 space-y-6">
-          <div className="text-xs text-stone-500 font-mono">
-            Displaying {filteredEntries.length} verified audit records
-          </div>
-
-          <div className="space-y-6">
-            {filteredEntries.map((item) => (
-              <div
-                key={item.id}
-                className="rounded-2xl border border-[#E5E1D8] bg-white p-6 shadow-sm space-y-5"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#E5E1D8]">
-                  <div>
-                    <div className="flex items-center gap-2 text-xs font-mono text-stone-500">
-                      <span>Record #{item.id}</span>
-                      <span>·</span>
-                      <span className="font-bold text-[#1B4332]">{item.district} District</span>
-                    </div>
-                    <h3 className="font-editorial text-2xl text-stone-950 mt-1">{item.title}</h3>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[#1B4332] text-white">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#F4A261]" />
-                      <span>Audited & Certified</span>
-                    </span>
-                    <Link
-                      to="/challenges/$id"
-                      params={{ id: String(item.challengeId) }}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[#1B4332] border border-[#E5E1D8] rounded-xl px-3 py-1.5 bg-[#F9F8F6] hover:bg-[#F3F1EC]"
-                    >
-                      <span>Case Dossier</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </Link>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="rounded-xl border border-[#E5E1D8] bg-[#F9F8F6] p-4 space-y-1">
-                    <span className="font-mono text-[10px] uppercase text-stone-500 block">
-                      Baseline Condition (Before)
-                    </span>
-                    <p className="text-sm text-stone-800">{item.baselineMetric}</p>
-                  </div>
-
-                  <div className="rounded-xl border border-[#1B4332]/25 bg-[#1B4332]/5 p-4 space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] uppercase text-[#1B4332] font-bold">
-                        Measured Outcome (After)
-                      </span>
-                      <span className="font-mono text-xs font-bold text-[#143326] bg-[#F4A261] px-2 py-0.5 rounded">
-                        {item.improvementPercentage}
-                      </span>
-                    </div>
-                    <p className="text-sm font-bold text-stone-950">{item.outcomeMetric}</p>
-                  </div>
-                </div>
-
-                {(item.photoBefore || item.photoAfter) && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {item.photoBefore && (
-                      <div className="rounded-xl overflow-hidden border border-[#E5E1D8] relative aspect-video bg-stone-100">
-                        <img
-                          src={item.photoBefore}
-                          alt="Before"
-                          onError={(e) => handleImageError(e, "Baseline Condition")}
-                          className="w-full h-full object-cover"
-                        />
-                        <span className="absolute bottom-2 left-2 bg-black/75 text-white text-[11px] font-bold px-2.5 py-1 rounded">
-                          Before Intervention
-                        </span>
-                      </div>
-                    )}
-                    {item.photoAfter && (
-                      <div className="rounded-xl overflow-hidden border border-[#E5E1D8] relative aspect-video bg-stone-100">
-                        <img
-                          src={item.photoAfter}
-                          alt="After"
-                          onError={(e) => handleImageError(e, "Deployed Solution")}
-                          className="w-full h-full object-cover"
-                        />
-                        <span className="absolute bottom-2 left-2 bg-[#1B4332] text-[#F4A261] text-[11px] font-bold px-2.5 py-1 rounded">
-                          After College Lab Solution ✓
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <div className="pt-4 border-t border-[#E5E1D8] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div>
-                    <span className="font-mono text-[10px] uppercase text-stone-500 block">Lead Lab</span>
-                    <span className="font-bold text-stone-900">{item.partnerUniversity}</span>
-                  </div>
-                  <div>
-                    <span className="font-mono text-[10px] uppercase text-stone-500 block">Certified By</span>
-                    <span className="font-bold text-stone-900">{item.verifiedBy}</span>
-                  </div>
-                  <div>
-                    <span className="font-mono text-[10px] uppercase text-stone-500 block">Beneficiaries</span>
-                    <span className="font-bold text-[#1B4332] font-mono">
-                      {item.verificationDate} · {item.beneficiaries.toLocaleString("en-IN")} citizens
-                    </span>
-                  </div>
-                </div>
+          {loading ? (
+            <div className="flex items-center justify-center gap-2 py-16 text-sm text-stone-500">
+              <Loader2 className="h-5 w-5 animate-spin text-[#1B4332]" />
+              <span>{lang === "hi" ? "लोड हो रहा है..." : "Loading impact ledger..."}</span>
+            </div>
+          ) : error ? (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3 text-red-800 text-sm">
+                <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" />
+                <span>{error}</span>
               </div>
-            ))}
-          </div>
+              <button
+                type="button"
+                onClick={() => void load()}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#1B4332] text-white text-xs font-bold cursor-pointer"
+              >
+                <RefreshCw className="h-4 w-4" />
+                <span>{lang === "hi" ? "पुनः प्रयास करें" : "Retry"}</span>
+              </button>
+            </div>
+          ) : entries.length === 0 ? (
+            <div className="rounded-2xl border border-[#E5E1D8] bg-white p-12 text-center space-y-2">
+              <ShieldCheck className="h-8 w-8 text-[#1B4332] mx-auto" />
+              <h3 className="font-editorial text-2xl text-[#1B4332]">{emptyTitle}</h3>
+              <p className="text-sm text-stone-600">{emptyBody}</p>
+            </div>
+          ) : (
+            <>
+              <div className="text-xs text-stone-500 font-mono">
+                {lang === "hi"
+                  ? `${filteredEntries.length} सत्यापित रिकॉर्ड दिख रहे हैं`
+                  : `Displaying ${filteredEntries.length} verified audit records`}
+              </div>
+
+              {filteredEntries.length === 0 && (
+                <div className="rounded-2xl border border-[#E5E1D8] bg-white p-8 text-center text-sm text-stone-600">
+                  {lang === "hi" ? "खोज से कोई रिकॉर्ड मेल नहीं खाता।" : "No records match your search."}
+                </div>
+              )}
+
+              <div className="space-y-6">
+                {filteredEntries.map((item) => (
+                  <div
+                    key={item.projectId}
+                    className="rounded-2xl border border-[#E5E1D8] bg-white p-6 shadow-sm space-y-5"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#E5E1D8]">
+                      <div>
+                        <div className="flex items-center gap-2 text-xs font-mono text-stone-500">
+                          <span>Project #{item.projectId}</span>
+                          {item.district && (
+                            <>
+                              <span>·</span>
+                              <span className="font-bold text-[#1B4332]">{item.district} District</span>
+                            </>
+                          )}
+                          {item.domain && (
+                            <>
+                              <span>·</span>
+                              <span>{item.domain.replace(/_/g, " ")}</span>
+                            </>
+                          )}
+                        </div>
+                        <h3 className="font-editorial text-2xl text-stone-950 mt-1">{item.challengeTitle}</h3>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {item.stage && (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[#1B4332] text-white">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-[#F4A261]" />
+                            <span>{item.stage.replace(/_/g, " ")}</span>
+                          </span>
+                        )}
+                        <Link
+                          to="/challenges/$id"
+                          params={{ id: String(item.challengeId) }}
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#1B4332] border border-[#E5E1D8] rounded-xl px-3 py-1.5 bg-[#F9F8F6] hover:bg-[#F3F1EC]"
+                        >
+                          <span>Case Dossier</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </Link>
+                      </div>
+                    </div>
+
+                    {item.metrics.length > 0 && (
+                      <div className="space-y-3">
+                        {item.metrics.map((m) => {
+                          const pct = fmtPct(m.percentageChange);
+                          const unit = m.unit ? ` ${m.unit}` : "";
+                          return (
+                            <div key={m.metricId} className="space-y-2">
+                              <span className="font-mono text-[10px] uppercase text-stone-500 block">
+                                {m.metricName}
+                              </span>
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="rounded-xl border border-[#E5E1D8] bg-[#F9F8F6] p-4 space-y-1">
+                                  <span className="font-mono text-[10px] uppercase text-stone-500 block">
+                                    Baseline Condition (Before)
+                                  </span>
+                                  <p className="text-sm text-stone-800">
+                                    {fmtNum(m.beforeValue)}
+                                    {unit}
+                                  </p>
+                                </div>
+                                <div className="rounded-xl border border-[#1B4332]/25 bg-[#1B4332]/5 p-4 space-y-1">
+                                  <div className="flex items-center justify-between">
+                                    <span className="font-mono text-[10px] uppercase text-[#1B4332] font-bold">
+                                      Measured Outcome (After)
+                                    </span>
+                                    {pct && (
+                                      <span className="font-mono text-xs font-bold text-[#143326] bg-[#F4A261] px-2 py-0.5 rounded">
+                                        {pct}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-sm font-bold text-stone-950">
+                                    {fmtNum(m.afterValue)}
+                                    {unit}
+                                  </p>
+                                  {m.verifiedAt && (
+                                    <p className="text-[11px] text-stone-500 font-mono">
+                                      Verified {fmtDate(m.verifiedAt)}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <div className="pt-4 border-t border-[#E5E1D8] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                      <div>
+                        <span className="font-mono text-[10px] uppercase text-stone-500 block">Lead Lab</span>
+                        <span className="font-bold text-stone-900">{item.institutionName ?? "—"}</span>
+                      </div>
+                      <div>
+                        <span className="font-mono text-[10px] uppercase text-stone-500 block">Start</span>
+                        <span className="font-bold text-stone-900 font-mono">{fmtDate(item.startDate)}</span>
+                      </div>
+                      <div>
+                        <span className="font-mono text-[10px] uppercase text-stone-500 block">End</span>
+                        <span className="font-bold text-stone-900 font-mono">{fmtDate(item.endDate)}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </section>
       </main>
 

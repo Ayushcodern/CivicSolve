@@ -14,7 +14,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { api } from "../../lib/api";
-import { CivicStore, Challenge } from "../../lib/store";
+import type { Challenge } from "../../lib/store";
+import { fetchChallenges, apiErrorMessage } from "../../lib/data";
 import { useAuth } from "../../context/AuthContext";
 import { DashboardNav } from "../../components/DashboardNav";
 import { useLanguage } from "../../context/LanguageContext";
@@ -55,6 +56,7 @@ function CitizenDashboardContent() {
   const { lang } = useLanguage();
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>("ALL");
   const [search, setSearch] = useState<string>("");
 
@@ -66,36 +68,26 @@ function CitizenDashboardContent() {
     let isMounted = true;
     setLoading(true);
 
-    async function fetchChallenges() {
+    async function loadMine() {
       try {
-        const res = await api.get(`/challenges?userId=${user!.userId}`);
+        const all = await fetchChallenges();
         if (isMounted) {
-          const items = res.data?.content || res.data || [];
-          if (Array.isArray(items) && items.length > 0) {
-            const mine = items.filter((c: Challenge) => c.userId === user!.userId);
-            if (mine.length > 0) {
-              setChallenges(mine);
-              return;
-            }
-          }
-          const storeItems = CivicStore.getChallenges().filter(
-            (c) => c.userId === user!.userId
-          );
-          setChallenges(storeItems);
+          setChallenges(all.filter((c) => c.userId === user!.userId));
+          setLoadError(null);
         }
-      } catch {
+      } catch (err) {
         if (isMounted) {
-          const storeItems = CivicStore.getChallenges().filter(
-            (c) => c.userId === user!.userId
+          setChallenges([]);
+          setLoadError(
+            apiErrorMessage(err, lang === "hi" ? "आपकी शिकायतें लोड नहीं हो सकीं।" : "Could not load your complaints.")
           );
-          setChallenges(storeItems);
         }
       } finally {
         if (isMounted) setLoading(false);
       }
     }
 
-    fetchChallenges();
+    loadMine();
     return () => {
       isMounted = false;
     };
@@ -234,6 +226,17 @@ function CitizenDashboardContent() {
             <p className="text-sm text-stone-600 font-medium">
               {lang === "hi" ? "आपकी शिकायतें लोड हो रही हैं..." : "Loading your complaints..."}
             </p>
+          </div>
+        ) : loadError ? (
+          <div className="py-16 text-center max-w-md mx-auto rounded-2xl border border-rose-200 bg-rose-50 p-6 space-y-3">
+            <p className="text-sm font-medium text-rose-800">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 rounded-xl bg-[#1B4332] text-white text-xs font-bold cursor-pointer"
+            >
+              {lang === "hi" ? "पुनः प्रयास करें" : "Retry"}
+            </button>
           </div>
         ) : filteredChallenges.length === 0 ? (
           <div className="py-16 text-center max-w-md mx-auto bg-white rounded-3xl border border-[#E5E1D8] p-8 shadow-sm space-y-5">

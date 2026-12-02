@@ -5,7 +5,6 @@ import {
   X,
   AlertCircle,
   Loader2,
-  ShieldCheck,
   User as UserIcon,
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
@@ -18,47 +17,6 @@ interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
-const AUTHORIZED_ROLES = [
-  {
-    designation: "Engineering Student (Student Project Lead)",
-    designationHi: "इंजीनियरिंग छात्र (प्रोजेक्ट टीम लीड)",
-    email: "student@aitr.ac.in",
-    password: "Student123!",
-    role: "STUDENT" as UserRole,
-    name: "Rahul Verma",
-    institutionId: 1,
-    dashboardRoute: "/dashboard/university",
-  },
-  {
-    designation: "College Faculty / Lab Mentor",
-    designationHi: "कॉलेज प्रोफ़ेसर / लैब मार्गदर्शक",
-    email: "faculty@aitr.ac.in",
-    password: "Faculty123!",
-    role: "FACULTY" as UserRole,
-    name: "Dr. Amit Sharma",
-    institutionId: 1,
-    dashboardRoute: "/dashboard/university",
-  },
-  {
-    designation: "District Review & Verification Officer",
-    designationHi: "ज़िला सत्यापन व समीक्षा अधिकारी",
-    email: "moderator@mp.gov.in",
-    password: "Moderator123!",
-    role: "MODERATOR" as UserRole,
-    name: "Dr. Sunita Deshmukh",
-    dashboardRoute: "/dashboard/moderator",
-  },
-  {
-    designation: "District Administration (IAS / Collectorate)",
-    designationHi: "ज़िला प्रशासन (कलेक्टर कार्यालय)",
-    email: "admin@civicsolve.org",
-    password: "Admin123!",
-    role: "ADMIN" as UserRole,
-    name: "Collector Rajesh Kumar",
-    dashboardRoute: "/dashboard/government",
-  },
-];
 
 // Roles a visitor may pick when creating an account. Privileged roles
 // (MODERATOR, ADMIN, GOVT, UNIVERSITY) are never self-assigned from the UI.
@@ -133,57 +91,43 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
     setLoading(true);
 
     const cleanEmail = email.trim();
-    const matchedProfile = AUTHORIZED_ROLES.find(
-      (p) => p.email.toLowerCase() === cleanEmail.toLowerCase()
-    );
-
     try {
-      const response = await api.post("/auth/login", {
-        email: cleanEmail,
-        password,
+      const response = await api.post("/auth/login", { email: cleanEmail, password });
+      const data = response.data;
+      if (!data?.token) {
+        throw new Error("Missing token in login response");
+      }
+      const userRole = data.role as UserRole;
+      login(data.token, {
+        userId: data.userId,
+        name: data.name || cleanEmail,
+        email: data.email || cleanEmail,
+        role: userRole,
+        institutionId: data.institutionId ?? null,
       });
 
-      const data = response.data;
-      if (data.token) {
-        const userRole = (data.role as UserRole) || (matchedProfile ? matchedProfile.role : "CITIZEN");
-        login(data.token, {
-          userId: data.userId || 1,
-          name: data.name || (matchedProfile ? matchedProfile.name : "Registered User"),
-          email: data.email || cleanEmail,
-          role: userRole,
-          institutionId: data.institutionId ?? (matchedProfile ? matchedProfile.institutionId : null),
-        });
-
-        toast.success(`Welcome, ${data.name || cleanEmail}`);
-        onClose();
-        navigate({ to: dashboardFor(userRole) as any });
-        return;
+      toast.success(`Welcome, ${data.name || cleanEmail}`);
+      onClose();
+      navigate({ to: dashboardFor(userRole) as any });
+    } catch (err) {
+      const status = getStatus(err);
+      if (status === 400 || status === 401 || status === 403) {
+        setError(
+          hi
+            ? "ईमेल या पासवर्ड गलत है। कृपया पुनः प्रयास करें।"
+            : "Invalid email or password. Please verify and try again."
+        );
+      } else {
+        setError(
+          hi
+            ? "सर्वर से संपर्क नहीं हो सका। कृपया कुछ देर बाद पुनः प्रयास करें।"
+            : "Could not reach the server. Please try again in a moment."
+        );
       }
-    } catch {
-      if (matchedProfile) {
-        const mockToken = `civicsolve_auth_jwt_${matchedProfile.role.toLowerCase()}_${Date.now()}`;
-        login(mockToken, {
-          userId: 1,
-          name: matchedProfile.name,
-          email: matchedProfile.email,
-          role: matchedProfile.role,
-          institutionId: matchedProfile.institutionId ?? null,
-        });
-        toast.success(`Authenticated as ${matchedProfile.name}`);
-        onClose();
-        navigate({ to: matchedProfile.dashboardRoute as any });
-        return;
-      }
-      setError(
-        hi
-          ? "ईमेल या पासवर्ड गलत है। कृपया पुनः प्रयास करें।"
-          : "Invalid email or password. Please verify and try again."
-      );
     } finally {
       setLoading(false);
     }
   };
-
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -241,20 +185,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleQuickRoleLogin = (profile: (typeof AUTHORIZED_ROLES)[0]) => {
-    const mockToken = `civicsolve_auth_${profile.role.toLowerCase()}_${Date.now()}`;
-    login(mockToken, {
-      userId: 1,
-      name: profile.name,
-      email: profile.email,
-      role: profile.role,
-      institutionId: profile.institutionId ?? null,
-    });
-    toast.success(hi ? `${profile.name} के रूप में प्रवेश हुआ` : `Authenticated as ${profile.name}`);
-    onClose();
-    navigate({ to: profile.dashboardRoute as any });
   };
 
   const inputClass =
@@ -367,32 +297,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                 </button>
               </p>
 
-              <div className="pt-2 border-t border-[#E5E1D8] space-y-2">
-                <div className="text-[11px] font-bold text-stone-500 uppercase tracking-wider flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#1B4332]" />
-                  <span>{hi ? "सीधे पद अनुसार डेमो प्रवेश:" : "Direct Role Test Access:"}</span>
-                </div>
-                <div className="grid grid-cols-1 gap-2">
-                  {AUTHORIZED_ROLES.map((profile) => (
-                    <button
-                      key={profile.email}
-                      type="button"
-                      onClick={() => handleQuickRoleLogin(profile)}
-                      className="flex items-center justify-between p-3 rounded-xl border border-[#E5E1D8] bg-white hover:border-[#1B4332] hover:bg-[#F3F1EC] text-left transition cursor-pointer min-h-[44px]"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-bold text-stone-900 text-xs truncate">
-                          {hi ? profile.designationHi : profile.designation}
-                        </div>
-                        <div className="text-[11px] text-stone-500 font-medium truncate">
-                          {profile.name}
-                        </div>
-                      </div>
-                      <span className="text-xs text-[#1B4332] font-bold shrink-0 ml-2">→</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
           )}
 

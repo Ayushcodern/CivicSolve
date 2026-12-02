@@ -3,7 +3,6 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 import React from "react";
 import { SubmitChallengePage, SubmitWizardPage } from "../routes/submit";
 import { api } from "../lib/api";
-import { CivicStore } from "../lib/store";
 import { AuthProvider } from "../context/AuthContext";
 import { LanguageProvider } from "../context/LanguageContext";
 
@@ -95,8 +94,6 @@ describe("Problem Reporting Wizard (SubmitWizardPage / SubmitChallengePage)", ()
       },
     });
 
-    const addChallengeSpy = vi.spyOn(CivicStore, "addChallenge");
-
     renderWithProviders(<SubmitChallengePage />);
 
     // Step 1 -> Step 2
@@ -134,17 +131,6 @@ describe("Problem Reporting Wizard (SubmitWizardPage / SubmitChallengePage)", ()
       name: /समस्या दर्ज करें|Submit problem/i,
     });
     fireEvent.click(finalSubmitBtn);
-
-    // Verify submission to CivicStore
-    await waitFor(() => {
-      expect(addChallengeSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          domain: "WATER",
-          villageOrWard: "धरमपुरी वार्ड 3",
-          description: expect.stringContaining("गाँव के मुख्य कुएं"),
-        })
-      );
-    });
 
     // Verify API intake call
     await waitFor(() => {
